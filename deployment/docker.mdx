@@ -1,0 +1,335 @@
+---
+title: 'Docker Setup'
+description: 'Understanding the microservices architecture and Docker configuration'
+---
+
+## Overview
+
+G-Shop uses a microservices architecture with Docker Compose to orchestrate multiple services. The platform consists of three core backend services, a MongoDB database, and an Nginx reverse proxy that serves the frontend and routes API requests.
+
+## Architecture Components
+
+### Microservices
+
+The application is divided into three independent Node.js microservices:
+
+<CardGroup cols={3}>
+  <Card title="User Service" icon="user">
+    Handles authentication, user registration, and profile management
+  </Card>
+  <Card title="Product Service" icon="box">
+    Manages product catalog, inventory, and product data
+  </Card>
+  <Card title="Order Service" icon="shopping-cart">
+    Processes orders, cart management, and order history
+  </Card>
+</CardGroup>
+
+### Service Configuration
+
+Each microservice runs in its own Docker container with the following configuration:
+
+<CodeGroup>
+
+```yaml docker-compose.yml
+version: "3.8"
+
+services:
+  user-service:
+    build: ./user-service
+    ports:
+      - 5000:5000
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://mongo:27017/users-service
+      - JWT_SECRET=SUP3RS3CR3TK3Y
+      - NODE_ENV=developement
+    networks:
+      - ecommerce-network
+    depends_on:
+      - mongo
+    deploy:
+      replicas: 1
+
+  product-service:
+    build: ./product-service
+    ports:
+      - 5001:5001
+    environment:
+      - PORT=5001
+      - MONGO_URI=mongodb://mongo:27017/products-service
+      - JWT_SECRET=SUP3RS3CR3TK3Y
+      - NODE_ENV=developement
+    networks:
+      - ecommerce-network
+    depends_on:
+      - mongo
+    deploy:
+      replicas: 1
+
+  order-service:
+    build: ./order-service
+    ports:
+      - 5003:5003
+    environment:
+      - PORT=5003
+      - MONGO_URI=mongodb://mongo:27017/orders-service
+      - JWT_SECRET=SUP3RS3CR3TK3Y
+      - NODE_ENV=developement
+    networks:
+      - ecommerce-network
+    depends_on:
+      - mongo
+    deploy:
+      replicas: 1
+```
+
+</CodeGroup>
+
+### Port Mapping
+
+| Service | Internal Port | External Port | Purpose |
+|---------|--------------|---------------|---------|
+| User Service | 5000 | 5000 | User authentication and management |
+| Product Service | 5001 | 5001 | Product catalog operations |
+| Order Service | 5003 | 5003 | Order processing |
+| MongoDB | 27017 | 27018 | Database access |
+| Nginx | 80 | 80 | Frontend and API gateway |
+
+<Warning>
+The external MongoDB port is mapped to 27018 (instead of 27017) to avoid conflicts with local MongoDB installations.
+</Warning>
+
+## MongoDB Configuration
+
+The platform uses a single MongoDB instance with separate databases for each service:
+
+<CodeGroup>
+
+```yaml MongoDB Service
+mongo:
+  image: mongo
+  ports:
+    - "27018:27017"
+  volumes:
+    - mongo-data-user:/data/db
+  networks:
+    - ecommerce-network
+
+volumes:
+  mongo-data-user:
+```
+
+</CodeGroup>
+
+### Database Separation
+
+Each microservice connects to its own database within the MongoDB instance:
+
+- **User Service**: `mongodb://mongo:27017/users-service`
+- **Product Service**: `mongodb://mongo:27017/products-service`
+- **Order Service**: `mongodb://mongo:27017/orders-service`
+
+<Note>
+Data is persisted using Docker volumes (`mongo-data-user`) to ensure data survives container restarts.
+</Note>
+
+## Nginx Reverse Proxy
+
+Nginx serves two critical functions:
+
+1. **Static File Hosting**: Serves the React frontend from `/usr/share/nginx/html`
+2. **API Gateway**: Routes API requests to the appropriate microservice
+
+### Nginx Configuration
+
+<CodeGroup>
+
+```nginx nginx.conf
+events {}
+
+http {
+    upstream user_service {
+        server user-service:5000;
+    }
+
+    upstream product_service {
+        server product-service:5001;
+    }
+
+    upstream order_service {
+        server order-service:5003;
+    }
+
+    server {
+        listen 80;
+
+        # Serve React frontend
+        root /usr/share/nginx/html;
+        index index.html;
+
+        location / {
+            try_files $uri /index.html;
+        }
+
+        # Proxy API requests
+        location /api/users/ {
+            proxy_pass http://user_service;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location /api/products/ {
+            proxy_pass http://product_service;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location /api/orders/ {
+            proxy_pass http://order_service;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+    }
+}
+```
+
+```dockerfile Nginx Dockerfile
+FROM nginx:alpine
+
+COPY ./nginx/nginx.conf /etc/nginx/conf.d/default.conf
+COPY ./build /usr/share/nginx/html
+```
+
+</CodeGroup>
+
+### API Routing
+
+| Request Path | Proxied To | Service |
+|--------------|------------|---------|
+| `/api/users/*` | `http://user-service:5000` | User Service |
+| `/api/products/*` | `http://product-service:5001` | Product Service |
+| `/api/orders/*` | `http://order-service:5003` | Order Service |
+| `/*` | Static files | React Frontend |
+
+## Microservice Dockerfiles
+
+All three microservices use a similar Node.js-based Dockerfile:
+
+<CodeGroup>
+
+```dockerfile User Service
+FROM node:18-alpine
+
+WORKDIR /usr/src/app
+
+COPY package*.json ./
+
+RUN npm install
+
+COPY . .
+
+EXPOSE 5000
+
+CMD ["npm", "start"]
+```
+
+```dockerfile Product Service
+FROM node:18-alpine
+
+WORKDIR /usr/src/app
+
+COPY package*.json ./
+
+RUN npm install
+
+COPY . .
+
+EXPOSE 5001
+
+CMD ["npm", "start"]
+```
+
+```dockerfile Order Service
+FROM node:18-alpine
+
+WORKDIR /usr/src/app
+
+COPY package*.json ./
+
+RUN npm install
+
+COPY . .
+
+EXPOSE 5003
+
+CMD ["npm", "start"]
+```
+
+</CodeGroup>
+
+## Networking
+
+All services communicate through a custom bridge network:
+
+```yaml
+networks:
+  ecommerce-network:
+    driver: bridge
+```
+
+This network configuration allows:
+- Services to communicate using service names as hostnames
+- Isolation from other Docker networks
+- Internal DNS resolution between containers
+
+<Note>
+Services can reference each other by their service name (e.g., `user-service`, `mongo`) instead of IP addresses.
+</Note>
+
+## Running the Application
+
+Start all services with Docker Compose:
+
+```bash
+cd backend
+docker-compose up -d
+```
+
+View running containers:
+
+```bash
+docker-compose ps
+```
+
+View logs for a specific service:
+
+```bash
+docker-compose logs -f user-service
+```
+
+Stop all services:
+
+```bash
+docker-compose down
+```
+
+<Warning>
+To remove volumes and delete all data, use `docker-compose down -v`. This will permanently delete all database data.
+</Warning>
+
+## Health Checks and Dependencies
+
+Services have dependency chains configured:
+
+1. **MongoDB** starts first (no dependencies)
+2. **Microservices** start after MongoDB is ready
+3. **Nginx** starts after all microservices are ready
+
+This ensures proper startup order and prevents connection failures.

@@ -1,0 +1,185 @@
+---
+title: 'Architecture Overview'
+description: 'Understanding the G-Shop MERN stack architecture and component interactions'
+---
+
+## Introduction
+
+G-Shop is built on a modern **MERN stack architecture** (MongoDB, Express.js, React, Node.js) with a microservices-based backend design. The platform separates concerns into three independent backend services, each handling a specific business domain, unified through an NGINX reverse proxy layer.
+
+## High-Level Architecture
+
+The application follows a three-tier architecture pattern:
+
+<CardGroup cols={3}>
+  <Card title="Frontend Layer" icon="browser">
+    React-based SPA with Redux state management
+  </Card>
+  <Card title="Service Layer" icon="server">
+    Three independent Node.js microservices
+  </Card>
+  <Card title="Data Layer" icon="database">
+    MongoDB for persistent storage
+  </Card>
+</CardGroup>
+
+## Technology Stack
+
+### Frontend
+- **React** (v18.2.0) - UI library for building interactive user interfaces
+- **Redux** (v4.2.0) - Centralized state management
+- **Redux Thunk** (v2.4.2) - Middleware for async actions
+- **React Router** (v5.3.4) - Client-side routing
+- **React Bootstrap** (v2.7.0) - UI component library
+- **Axios** (v1.2.1) - HTTP client for API requests
+
+### Backend
+- **Node.js** - JavaScript runtime environment
+- **Express** (v4.21.0) - Web application framework
+- **MongoDB** - NoSQL database
+- **Mongoose** (v8.7.0) - ODM for MongoDB
+- **JWT** (jsonwebtoken v9.0.2) - Authentication tokens
+- **bcryptjs** (v3.0.2) - Password hashing
+- **Morgan** - HTTP request logger
+- **CORS** - Cross-Origin Resource Sharing
+
+### Infrastructure
+- **NGINX** - Reverse proxy and API gateway
+- **Docker** - Containerization (production deployment)
+
+## System Architecture
+
+```
+┌─────────────────────────────────────────────────────┐
+│                   Client Browser                     │
+│                  (React SPA)                         │
+└───────────────────┬─────────────────────────────────┘
+                    │ HTTP/HTTPS
+                    ▼
+┌─────────────────────────────────────────────────────┐
+│              NGINX Reverse Proxy                     │
+│           (API Gateway & Static Files)               │
+└─────┬──────────────┬──────────────┬─────────────────┘
+      │              │              │
+      │ /api/users   │ /api/products│ /api/orders
+      ▼              ▼              ▼
+┌──────────┐   ┌──────────┐   ┌──────────┐
+│  User    │   │ Product  │   │  Order   │
+│ Service  │   │ Service  │   │ Service  │
+│ :5000    │   │ :5001    │   │ :5003    │
+└────┬─────┘   └────┬─────┘   └────┬─────┘
+     │              │              │
+     └──────────────┴──────────────┘
+                    │
+                    ▼
+           ┌─────────────────┐
+           │   MongoDB       │
+           │   Database      │
+           └─────────────────┘
+```
+
+## Component Interactions
+
+### Request Flow
+
+1. **Client Request**: User interacts with React frontend
+2. **Redux Action**: Action dispatched to Redux store
+3. **API Client**: Axios makes HTTP request to backend
+4. **NGINX Routing**: Reverse proxy routes to appropriate microservice
+5. **Service Processing**: Microservice handles business logic
+6. **Database Operation**: MongoDB query/update via Mongoose
+7. **Response**: Data flows back through the chain to update UI
+
+### Service Communication Pattern
+
+Each microservice is **independently deployable** and maintains its own:
+- Express application instance
+- Database connection
+- Route handlers
+- Business logic controllers
+- Data models
+
+Services communicate through:
+- **Direct API calls** for inter-service communication
+- **Shared JWT tokens** for authentication propagation
+- **CORS-enabled** endpoints for cross-origin requests
+
+## Directory Structure
+
+```
+workspace/source/
+├── backend/
+│   ├── user-service/        # User authentication & management
+│   ├── product-service/     # Product catalog & reviews
+│   ├── order-service/       # Order processing & payment
+│   ├── nginx/              # Reverse proxy configuration
+│   └── data/               # Seed data for development
+├── frontend/
+│   ├── src/
+│   │   ├── components/     # Reusable React components
+│   │   ├── screens/        # Page-level components
+│   │   ├── actions/        # Redux action creators
+│   │   ├── reducers/       # Redux reducers
+│   │   ├── constants/      # Action type constants
+│   │   └── store.js        # Redux store configuration
+│   └── public/             # Static assets
+└── uploads/                # User-uploaded files
+```
+
+## Key Design Principles
+
+<CardGroup cols={2}>
+  <Card title="Separation of Concerns" icon="layer-group">
+    Each service handles a single business domain with clear boundaries
+  </Card>
+  <Card title="Stateless Services" icon="cloud">
+    Services are stateless, enabling horizontal scaling
+  </Card>
+  <Card title="Centralized Gateway" icon="door-open">
+    NGINX acts as single entry point for API routing
+  </Card>
+  <Card title="Client-Side State" icon="database">
+    Redux manages application state with localStorage persistence
+  </Card>
+</CardGroup>
+
+## Development vs Production
+
+### Development Mode
+- Frontend: `localhost:3000` (React dev server)
+- Services run on different ports (5000, 5001, 5003)
+- CORS enabled for cross-origin development
+- Direct service access possible
+
+### Production Mode
+- NGINX serves static React build on port 80
+- All API requests routed through NGINX
+- Services containerized with Docker
+- Single domain for frontend and backend
+
+## Authentication Flow
+
+1. User submits credentials to `/api/users/login`
+2. User service validates credentials with bcryptjs
+3. JWT token generated and returned to client
+4. Token stored in Redux state and localStorage
+5. Subsequent requests include token in Authorization header
+6. Each service has authMiddleware to validate JWT
+7. Protected routes verify token before processing
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Microservices Details" icon="cubes" href="/architecture/microservices">
+    Learn about the three backend services
+  </Card>
+  <Card title="Frontend Architecture" icon="react" href="/architecture/frontend">
+    Explore React and Redux implementation
+  </Card>
+  <Card title="Database Schema" icon="database" href="/architecture/database">
+    Understand MongoDB data models
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/introduction">
+    View complete API documentation
+  </Card>
+</CardGroup>

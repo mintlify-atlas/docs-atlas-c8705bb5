@@ -1,0 +1,243 @@
+---
+title: 'Update Order Payment'
+description: 'Mark an order as paid and record payment details'
+---
+
+## Update Order to Paid
+
+<RequestExample>
+```http
+PUT /api/orders/:id/pay
+```
+</RequestExample>
+
+Updates an order's payment status to paid and records the payment transaction details. This endpoint is typically called after receiving a successful payment confirmation from a payment provider (e.g., PayPal, Stripe).
+
+### Authentication
+
+This endpoint requires user authentication. Include a valid JWT token in the Authorization header.
+
+```http
+Authorization: Bearer <token>
+```
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique order ID to update
+</ParamField>
+
+### Request Body
+
+The request body should contain the payment result details from your payment provider.
+
+<ParamField body="id" type="string" required>
+  Payment transaction ID from the payment provider
+</ParamField>
+
+<ParamField body="status" type="string" required>
+  Payment status (e.g., "COMPLETED", "APPROVED")
+</ParamField>
+
+<ParamField body="update_time" type="string" required>
+  Timestamp when the payment was processed
+</ParamField>
+
+<ParamField body="payer" type="object" required>
+  Payer information
+  
+  <Expandable title="payer properties">
+    <ParamField body="email_address" type="string" required>
+      Email address of the payer
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Response
+
+Returns the updated order with payment information populated.
+
+<ResponseField name="_id" type="string">
+  Unique order identifier
+</ResponseField>
+
+<ResponseField name="isPaid" type="boolean">
+  Payment status (set to true)
+</ResponseField>
+
+<ResponseField name="paidAt" type="string">
+  Timestamp when the payment was marked as complete
+</ResponseField>
+
+<ResponseField name="paymentResult" type="object">
+  Payment transaction details
+  
+  <Expandable title="paymentResult properties">
+    <ResponseField name="id" type="string">
+      Payment transaction ID
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Payment status
+    </ResponseField>
+    
+    <ResponseField name="update_time" type="string">
+      Payment update timestamp
+    </ResponseField>
+    
+    <ResponseField name="email_address" type="string">
+      Payer's email address
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="user" type="string">
+  User ID who placed the order
+</ResponseField>
+
+<ResponseField name="orderItems" type="array">
+  Array of ordered items (unchanged)
+</ResponseField>
+
+<ResponseField name="shippingAddress" type="object">
+  Shipping address details (unchanged)
+</ResponseField>
+
+<ResponseField name="paymentMethod" type="string">
+  Payment method (unchanged)
+</ResponseField>
+
+<ResponseField name="itemsPrice" type="number">
+  Subtotal of items
+</ResponseField>
+
+<ResponseField name="taxPrice" type="number">
+  Tax amount
+</ResponseField>
+
+<ResponseField name="shippingPrice" type="number">
+  Shipping cost
+</ResponseField>
+
+<ResponseField name="totalPrice" type="number">
+  Total order amount
+</ResponseField>
+
+<ResponseField name="isDelivered" type="boolean">
+  Delivery status (unchanged)
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  Order creation timestamp
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  Last update timestamp (updated to current time)
+</ResponseField>
+
+### Example Request - PayPal
+
+```json
+{
+  "id": "PAYID-MZABCDE123456789",
+  "status": "COMPLETED",
+  "update_time": "2026-03-08T10:35:22Z",
+  "payer": {
+    "email_address": "john.doe@example.com"
+  }
+}
+```
+
+### Example Request - Stripe
+
+```json
+{
+  "id": "ch_3MzAbC2eZvKYlo2C0x5y6789",
+  "status": "succeeded",
+  "update_time": "2026-03-08T10:35:22Z",
+  "payer": {
+    "email_address": "john.doe@example.com"
+  }
+}
+```
+
+### Example Response
+
+```json
+{
+  "_id": "507f191e810c19729de860ea",
+  "user": "507f1f77bcf86cd799439013",
+  "orderItems": [
+    {
+      "_id": "507f191e810c19729de860eb",
+      "name": "Wireless Headphones",
+      "qty": 2,
+      "image": "/images/headphones.jpg",
+      "price": 79.99,
+      "product": "507f1f77bcf86cd799439011"
+    }
+  ],
+  "shippingAddress": {
+    "address": "123 Main Street",
+    "city": "New York",
+    "postalCode": "10001",
+    "country": "USA"
+  },
+  "paymentMethod": "PayPal",
+  "paymentResult": {
+    "id": "PAYID-MZABCDE123456789",
+    "status": "COMPLETED",
+    "update_time": "2026-03-08T10:35:22Z",
+    "email_address": "john.doe@example.com"
+  },
+  "itemsPrice": 159.98,
+  "taxPrice": 12.80,
+  "shippingPrice": 10.00,
+  "totalPrice": 182.78,
+  "isPaid": true,
+  "paidAt": "2026-03-08T10:35:30.000Z",
+  "isDelivered": false,
+  "createdAt": "2026-03-08T10:30:00.000Z",
+  "updatedAt": "2026-03-08T10:35:30.000Z"
+}
+```
+
+### Payment Flow
+
+1. Customer initiates checkout on your frontend
+2. Payment is processed through payment provider (PayPal, Stripe, etc.)
+3. Payment provider returns transaction details
+4. Call this endpoint with the payment result
+5. Order is marked as paid with `isPaid: true` and `paidAt` timestamp
+6. Order can now proceed to fulfillment/delivery
+
+### Error Responses
+
+<ResponseField name="404" type="error">
+  Order not found
+  
+  ```json
+  {
+    "message": "Order not found"
+  }
+  ```
+</ResponseField>
+
+<ResponseField name="401" type="error">
+  Unauthorized - Invalid or missing authentication token
+  
+  ```json
+  {
+    "message": "Not authorized, token failed"
+  }
+  ```
+</ResponseField>
+
+### Important Notes
+
+- This endpoint should only be called after successful payment confirmation from your payment provider
+- The order must exist before marking it as paid
+- Payment information is stored in the `paymentResult` field for record-keeping
+- The `isPaid` field changes from `false` to `true`
+- The `paidAt` timestamp is automatically set to the current time
+- The `updatedAt` field is automatically updated

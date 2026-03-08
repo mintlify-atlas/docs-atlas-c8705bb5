@@ -1,0 +1,390 @@
+---
+title: 'Authentication'
+description: 'Learn how to authenticate with the G-Shop API using JWT tokens'
+---
+
+## Overview
+
+G-Shop uses **JWT (JSON Web Tokens)** for authentication. After logging in or registering, you'll receive a token that must be included in the `Authorization` header for protected endpoints.
+
+## Authentication Flow
+
+1. Register a new account or login with existing credentials
+2. Receive a JWT token in the response
+3. Include the token in the `Authorization` header as `Bearer {token}`
+4. Access protected endpoints with the token
+
+## Register a New User
+
+Create a new user account and receive an authentication token.
+
+### Endpoint
+
+```
+POST /api/users
+```
+
+### Request Body
+
+<ParamField body="name" type="string" required>
+  The user's full name
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  The user's email address (must be unique)
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The user's password (will be hashed before storage)
+</ParamField>
+
+### Example Request
+
+<CodeGroup>
+```bash curl
+curl -X POST http://localhost:3000/api/users \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "email": "john@example.com",
+    "password": "securePassword123"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:3000/api/users', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    name: 'John Doe',
+    email: 'john@example.com',
+    password: 'securePassword123'
+  })
+});
+
+const data = await response.json();
+console.log(data.token); // Save this token
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'http://localhost:3000/api/users',
+    json={
+        'name': 'John Doe',
+        'email': 'john@example.com',
+        'password': 'securePassword123'
+    }
+)
+
+data = response.json()
+token = data['token']  # Save this token
+```
+</CodeGroup>
+
+### Response
+
+<ResponseField name="_id" type="string">
+  The unique identifier for the user
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The user's full name
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  The user's email address
+</ResponseField>
+
+<ResponseField name="isAdmin" type="boolean">
+  Whether the user has admin privileges (default: false)
+</ResponseField>
+
+<ResponseField name="token" type="string">
+  JWT authentication token (valid for 30 days)
+</ResponseField>
+
+```json
+{
+  "_id": "507f1f77bcf86cd799439011",
+  "name": "John Doe",
+  "email": "john@example.com",
+  "isAdmin": false,
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjUwN2YxZjc3YmNmODZjZDc5OTQzOTAxMSIsImlhdCI6MTY0MjU4MjQwMCwiZXhwIjoxNjQ1MTc0NDAwfQ.K8H5Z6Q2N3Y4P7R9S1T2U3V4W5X6Y7Z8"
+}
+```
+
+## Login
+
+Authenticate with existing credentials to receive a new token.
+
+### Endpoint
+
+```
+POST /api/users/login
+```
+
+### Request Body
+
+<ParamField body="email" type="string" required>
+  The user's email address
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The user's password
+</ParamField>
+
+### Example Request
+
+<CodeGroup>
+```bash curl
+curl -X POST http://localhost:3000/api/users/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "john@example.com",
+    "password": "securePassword123"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:3000/api/users/login', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    email: 'john@example.com',
+    password: 'securePassword123'
+  })
+});
+
+const data = await response.json();
+localStorage.setItem('token', data.token);
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'http://localhost:3000/api/users/login',
+    json={
+        'email': 'john@example.com',
+        'password': 'securePassword123'
+    }
+)
+
+data = response.json()
+token = data['token']
+```
+</CodeGroup>
+
+### Response
+
+Same format as the registration response:
+
+```json
+{
+  "_id": "507f1f77bcf86cd799439011",
+  "name": "John Doe",
+  "email": "john@example.com",
+  "isAdmin": false,
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjUwN2YxZjc3YmNmODZjZDc5OTQzOTAxMSIsImlhdCI6MTY0MjU4MjQwMCwiZXhwIjoxNjQ1MTc0NDAwfQ.K8H5Z6Q2N3Y4P7R9S1T2U3V4W5X6Y7Z8"
+}
+```
+
+### Error Response
+
+If credentials are invalid:
+
+```json
+{
+  "message": "Invalid email or password"
+}
+```
+
+## Using the Token
+
+Once you have a token, include it in the `Authorization` header for all protected endpoints.
+
+### Header Format
+
+```
+Authorization: Bearer {your-token-here}
+```
+
+### Example: Get User Profile
+
+<CodeGroup>
+```bash curl
+curl http://localhost:3000/api/users/profile \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const token = localStorage.getItem('token');
+
+const response = await fetch('http://localhost:3000/api/users/profile', {
+  headers: {
+    'Authorization': `Bearer ${token}`
+  }
+});
+
+const profile = await response.json();
+```
+
+```python Python
+import requests
+
+token = "your-token-here"
+
+response = requests.get(
+    'http://localhost:3000/api/users/profile',
+    headers={
+        'Authorization': f'Bearer {token}'
+    }
+)
+
+profile = response.json()
+```
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "_id": "507f1f77bcf86cd799439011",
+  "name": "John Doe",
+  "email": "john@example.com",
+  "isAdmin": false
+}
+```
+
+## Token Details
+
+<ParamField path="Token Lifetime" type="string" default="30 days">
+  Tokens expire after 30 days and must be refreshed by logging in again
+</ParamField>
+
+<ParamField path="Algorithm" type="string" default="HS256">
+  Tokens are signed using HMAC with SHA-256
+</ParamField>
+
+<ParamField path="Payload" type="object">
+  The token contains the user ID and expiration timestamp
+</ParamField>
+
+### Token Verification
+
+The API verifies tokens using the `checkAuth` middleware (see `backend/user-service/middleware/authMiddleware.js:5`):
+
+1. Extracts the token from the `Authorization` header
+2. Verifies the token signature using the `JWT_SECRET` environment variable
+3. Decodes the user ID from the token payload
+4. Fetches the user from the database (excluding the password)
+5. Attaches the user object to `req.user` for use in route handlers
+
+## Admin Authentication
+
+Some endpoints require admin privileges. Admin users are authenticated using both `checkAuth` and `checkAdmin` middleware.
+
+### Admin Check
+
+The `checkAdmin` middleware (see `backend/user-service/middleware/authMiddleware.js:20`) verifies that `req.user.isAdmin` is `true`.
+
+### Example: Get All Users (Admin Only)
+
+<CodeGroup>
+```bash curl
+curl http://localhost:3000/api/users \
+  -H "Authorization: Bearer {admin-token}"
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:3000/api/users', {
+  headers: {
+    'Authorization': `Bearer ${adminToken}`
+  }
+});
+
+const users = await response.json();
+```
+</CodeGroup>
+
+### Error Response
+
+If the user is not an admin:
+
+```json
+{
+  "message": "Not authorized as admin"
+}
+```
+
+## Authentication Errors
+
+<ResponseField name="401 Unauthorized" type="error">
+  Returned when the token is missing, invalid, or expired
+</ResponseField>
+
+### Missing Token
+
+When no `Authorization` header is provided, the middleware doesn't proceed and the request is not processed.
+
+### Invalid or Expired Token
+
+```json
+{
+  "message": "Not authorized, token failed"
+}
+```
+
+### Not Admin
+
+```json
+{
+  "message": "Not authorized as admin"
+}
+```
+
+## Security Best Practices
+
+1. **Store tokens securely** - Use `httpOnly` cookies or secure storage mechanisms
+2. **Never expose tokens** - Don't log tokens or include them in URLs
+3. **Use HTTPS** - Always use HTTPS in production to prevent token interception
+4. **Implement token refresh** - For long-lived sessions, implement a refresh token mechanism
+5. **Validate on every request** - The API validates tokens on every protected endpoint
+
+## Protected Endpoints
+
+The following endpoints require authentication:
+
+### User Endpoints
+- `GET /api/users/profile` - Get current user profile
+- `PUT /api/users/profile` - Update current user profile
+- `GET /api/users` - Get all users (Admin only)
+- `GET /api/users/:id` - Get user by ID (Admin only)
+- `PUT /api/users/:id` - Update user (Admin only)
+- `DELETE /api/users/:id` - Delete user (Admin only)
+
+### Product Endpoints
+- `POST /api/products` - Create product (Admin only)
+- `PUT /api/products/:id` - Update product (Admin only)
+- `DELETE /api/products/:id` - Delete product (Admin only)
+- `POST /api/products/:id/reviews` - Create product review
+
+### Order Endpoints
+- `POST /api/orders` - Create order
+- `GET /api/orders/myorders` - Get current user's orders
+- `GET /api/orders/:id` - Get order by ID
+- `PUT /api/orders/:id/pay` - Update order to paid
+- `PUT /api/orders/:id/deliver` - Mark order as delivered (Admin only)
+- `GET /api/orders` - Get all orders (Admin only)
+
+## Next Steps
+
+- Explore the [User API](/api/users) documentation
+- Learn about [Products](/api/products) endpoints
+- Understand [Order management](/api/orders)

@@ -1,0 +1,364 @@
+---
+title: Managing Products
+description: Learn how to create, edit, and manage products in the G-Shop admin interface
+---
+
+This guide covers all aspects of product management in G-Shop, from creating new products to updating inventory and pricing.
+
+## Accessing Product Management
+
+Navigate to the Product List page from the admin dashboard to manage your product catalog.
+
+<Steps>
+  <Step title="Sign In as Admin">
+    Log in with an administrator account
+  </Step>
+  
+  <Step title="Navigate to Product List">
+    Access the Product List page from the admin menu
+  </Step>
+  
+  <Step title="View Products">
+    You'll see a table displaying all products with their details
+  </Step>
+</Steps>
+
+<Warning>
+Product management features are only available to users with admin privileges. Non-admin users will be redirected to the login page.
+</Warning>
+
+## Product List Overview
+
+The Product List displays all products in a comprehensive table format:
+
+### Table Columns
+
+- **ID**: Unique product identifier
+- **NAME**: Product name
+- **PRICE**: Current price in ₹ (Indian Rupees)
+- **CATEGORY**: Product category
+- **BRAND**: Product brand/manufacturer
+- **Actions**: Edit and delete buttons
+
+### Navigation Features
+
+- **Create Product button**: Located in the top-right corner for adding new products
+- **Pagination controls**: Navigate through multiple pages of products at the bottom
+- **Edit buttons**: Pencil icon for each product to modify details
+- **Delete buttons**: Trash icon for removing products
+
+<Note>
+Products are displayed with pagination to maintain performance. Use the page controls at the bottom to browse through all products.
+</Note>
+
+## Creating New Products
+
+Add new products to your catalog with the Create Product workflow:
+
+<Steps>
+  <Step title="Click Create Product">
+    Click the "Create Product" button (with plus icon) in the top-right corner of the Product List page
+  </Step>
+  
+  <Step title="Automatic Redirect">
+    The system creates a sample product and automatically redirects you to the edit page
+  </Step>
+  
+  <Step title="Fill Product Details">
+    Update all product information with actual details (see Edit Product section below)
+  </Step>
+  
+  <Step title="Save Product">
+    Click "Update" to save your new product to the catalog
+  </Step>
+</Steps>
+
+<Note>
+When you create a product, G-Shop generates a template product with default values. You'll be immediately taken to the edit page to customize all details.
+</Note>
+
+## Editing Products
+
+Modify existing product information through the Product Edit form:
+
+### Accessing Product Editor
+
+1. Click the **edit icon** (pencil) next to any product in the Product List
+2. You'll be taken to the Product Edit page with a form containing current product data
+
+### Product Information Fields
+
+The edit form includes the following fields:
+
+#### Basic Information
+
+- **Name**: Product name displayed to customers
+  - Enter a clear, descriptive product name
+  - This appears on product cards and detail pages
+
+- **Price**: Product price in rupees
+  - Enter numeric value only
+  - Price is displayed with ₹ symbol automatically
+
+#### Product Details
+
+- **Brand**: Manufacturer or brand name
+  - Enter the product brand
+  - Helps customers filter products by brand
+
+- **Category**: Product category
+  - Classify your product (e.g., "Electronics", "Clothing", "Books")
+  - Used for product organization and filtering
+
+- **Description**: Detailed product description
+  - Provide comprehensive information about the product
+  - Displayed on the product detail page
+
+#### Inventory
+
+- **Count In Stock**: Available inventory quantity
+  - Enter the number of units available
+  - When stock reaches 0, product shows as "Out Of Stock" to customers
+  - Customers can only purchase up to this quantity
+
+<Warning>
+Keep the "Count In Stock" field accurate. When it reaches zero, customers cannot add the product to their cart.
+</Warning>
+
+#### Product Image
+
+- **Image Upload**: Product photo
+  - Click to select an image file from your computer
+  - Supported formats: Standard image formats (JPEG, PNG, etc.)
+  - Upload progress indicator shows during upload
+  - Image displays on product cards and detail pages
+
+<Steps>
+  <Step title="Select Image Field">
+    Click on the Image file input field
+  </Step>
+  
+  <Step title="Choose File">
+    Browse and select an image from your computer
+  </Step>
+  
+  <Step title="Wait for Upload">
+    A loading spinner indicates the upload is in progress
+  </Step>
+  
+  <Step title="Verify Upload">
+    The image path is automatically populated once upload completes
+  </Step>
+</Steps>
+
+### Saving Changes
+
+After updating product information:
+
+<Steps>
+  <Step title="Review All Fields">
+    Double-check all product information for accuracy
+  </Step>
+  
+  <Step title="Click Update">
+    Click the "Update" button at the bottom of the form
+  </Step>
+  
+  <Step title="Confirmation">
+    You'll be redirected to the Product List page upon successful update
+  </Step>
+  
+  <Step title="Verify Changes">
+    Locate your product in the list to confirm the updates
+  </Step>
+</Steps>
+
+### Cancel Editing
+
+If you want to discard changes:
+
+- Click the **"Go Back"** button at the top of the edit page
+- This returns you to the Product List without saving changes
+
+## Deleting Products
+
+Remove products from your catalog when they're discontinued or no longer available:
+
+<Steps>
+  <Step title="Locate Product">
+    Find the product you want to delete in the Product List table
+  </Step>
+  
+  <Step title="Click Delete">
+    Click the trash icon (delete button) in the Actions column
+  </Step>
+  
+  <Step title="Confirm Deletion">
+    A confirmation dialog appears asking "Are you sure?"
+    - Click "OK" to permanently delete the product
+    - Click "Cancel" to keep the product
+  </Step>
+  
+  <Step title="Verify Removal">
+    The product is removed from the list immediately upon confirmation
+  </Step>
+</Steps>
+
+<Warning>
+Deleting a product is permanent and cannot be undone. Make sure you really want to remove the product before confirming.
+</Warning>
+
+### When to Delete vs. Update Stock
+
+Consider these guidelines:
+
+- **Delete**: When discontinuing a product permanently
+- **Set stock to 0**: When temporarily out of stock but planning to restock
+  - Keeps product visible with "Out Of Stock" status
+  - Preserves product reviews and ratings
+  - Allows you to update stock when available again
+
+## Product Management Best Practices
+
+### Product Information
+
+<Steps>
+  <Step title="Clear Naming">
+    - Use descriptive, search-friendly product names
+    - Include key features or specifications
+    - Avoid excessive capitalization or special characters
+  </Step>
+  
+  <Step title="Accurate Pricing">
+    - Keep prices current and competitive
+    - Update prices when running promotions
+    - Ensure decimal values are correct
+  </Step>
+  
+  <Step title="Detailed Descriptions">
+    - Write comprehensive product descriptions
+    - Highlight key features and benefits
+    - Include size, color, material details when relevant
+  </Step>
+  
+  <Step title="Proper Categorization">
+    - Use consistent category names
+    - Make categories intuitive for customers
+    - Consider creating a category structure before adding many products
+  </Step>
+</Steps>
+
+### Inventory Management
+
+- **Regular Updates**: Keep stock counts current to prevent overselling
+- **Low Stock Alerts**: Monitor inventory and reorder before reaching zero
+- **Accurate Counts**: Update stock immediately after receiving shipments
+- **Temporary Unavailability**: Set stock to 0 instead of deleting if temporarily unavailable
+
+### Images
+
+<Steps>
+  <Step title="High Quality">
+    - Use clear, high-resolution product photos
+    - Ensure good lighting and proper focus
+    - Show product from the best angle
+  </Step>
+  
+  <Step title="Consistent Style">
+    - Maintain consistent image dimensions across products
+    - Use similar backgrounds for a professional look
+    - Consider showing products in use when appropriate
+  </Step>
+  
+  <Step title="File Size">
+    - Optimize images for web to ensure fast loading
+    - Balance quality with file size
+    - Avoid extremely large image files
+  </Step>
+</Steps>
+
+## Common Product Management Tasks
+
+### Adding a New Product Line
+
+<Steps>
+  <Step title="Plan Product Details">
+    Gather all product information, images, and pricing before starting
+  </Step>
+  
+  <Step title="Create Products">
+    Use "Create Product" button for each item in the line
+  </Step>
+  
+  <Step title="Batch Edit">
+    Edit each product with the correct information
+  </Step>
+  
+  <Step title="Consistent Categorization">
+    Use the same category and brand for related products
+  </Step>
+  
+  <Step title="Review">
+    Check the product list to ensure all items display correctly
+  </Step>
+</Steps>
+
+### Updating Prices
+
+For price changes across multiple products:
+
+1. Navigate to Product List
+2. Edit each product individually
+3. Update the price field
+4. Click "Update" to save
+5. Repeat for all products requiring price changes
+
+<Note>
+Currently, G-Shop requires editing products individually. Plan batch price changes during off-peak hours to minimize customer-facing disruptions.
+</Note>
+
+### Seasonal Inventory Adjustments
+
+When managing seasonal inventory:
+
+- **Before Season**: Increase stock counts for seasonal items
+- **During Season**: Monitor stock levels closely and restock as needed  
+- **After Season**: Reduce prices to clear remaining inventory
+- **Off-Season**: Set stock to 0 or delete if not carrying next season
+
+## Troubleshooting
+
+### Common Issues
+
+**Image Upload Fails**
+- Check image file format is supported
+- Ensure file size is reasonable (not too large)
+- Verify internet connection is stable
+- Try uploading again
+
+**Cannot Edit Product**
+- Verify you're logged in as admin
+- Check that the product ID is valid
+- Refresh the page and try again
+
+**Changes Not Saving**
+- Ensure all required fields are filled
+- Check for error messages on the form
+- Verify network connection is stable
+- Review browser console for errors
+
+**Product Not Appearing on Store**
+- Verify product was saved successfully
+- Check that stock count is greater than 0 (if applicable)
+- Clear browser cache and refresh
+- Check product is in the correct category
+
+<Warning>
+If you encounter persistent issues, check the loading states and error messages on the page. They provide specific information about what went wrong.
+</Warning>
+
+## Next Steps
+
+- [Managing Orders](/user-guide/managing-orders) - Learn how to process customer orders
+- [Managing Users](/user-guide/managing-users) - Administer customer accounts
+- [Admin Dashboard](/user-guide/admin-dashboard) - Overview of all admin features

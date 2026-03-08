@@ -1,0 +1,538 @@
+---
+title: 'Frontend Architecture'
+description: 'React and Redux implementation powering the G-Shop user interface'
+---
+
+## Frontend Overview
+
+The G-Shop frontend is a **Single Page Application (SPA)** built with React 18 and Redux for state management. The application follows a modern React architecture with functional components, hooks, and Redux Thunk middleware for async operations.
+
+<CardGroup cols={3}>
+  <Card title="React 18" icon="react">
+    Modern component-based UI library
+  </Card>
+  <Card title="Redux" icon="database">
+    Centralized state management
+  </Card>
+  <Card title="React Router 5" icon="route">
+    Client-side routing
+  </Card>
+</CardGroup>
+
+## Directory Structure
+
+```
+frontend/src/
+├── App.js                 # Main application component & routing
+├── store.js              # Redux store configuration
+├── index.js              # React DOM render entry point
+├── actions/              # Redux action creators
+│   ├── apiClient.js     # Axios instance configuration
+│   ├── userActions.js   # User authentication actions
+│   ├── productActions.js # Product catalog actions
+│   ├── orderActions.js  # Order management actions
+│   └── cartActions.js   # Shopping cart actions
+├── reducers/             # Redux reducers
+│   ├── userReducers.js  # User state reducers
+│   ├── productReducers.js # Product state reducers
+│   ├── orderReducers.js # Order state reducers
+│   └── cartReducers.js  # Cart state reducers
+├── components/           # Reusable UI components
+│   ├── Header.js        # Navigation header
+│   ├── Footer.js        # Page footer
+│   ├── Product.js       # Product card component
+│   ├── Rating.js        # Star rating display
+│   ├── Loader.js        # Loading spinner
+│   ├── Message.js       # Alert messages
+│   ├── SearchBox.js     # Product search
+│   ├── Paginate.js      # Pagination controls
+│   ├── CheckoutSteps.js # Checkout progress indicator
+│   ├── FormContainer.js # Form wrapper
+│   └── Meta.js          # SEO meta tags
+└── screens/              # Page-level components
+    ├── HomeScreen.js         # Product listing page
+    ├── ProductScreen.js      # Product detail page
+    ├── CartScreen.js         # Shopping cart page
+    ├── LoginScreen.js        # User login
+    ├── RegisterScreen.js     # User registration
+    ├── ProfileScreen.js      # User profile
+    ├── ShippingScreen.js     # Shipping address
+    ├── PaymentScreen.js      # Payment method
+    ├── PlaceOrderScreen.js   # Order confirmation
+    ├── OrderScreen.js        # Order details
+    ├── UserListScreen.js     # Admin: User management
+    ├── UserEditScreen.js     # Admin: Edit user
+    ├── ProductListScreen.js  # Admin: Product management
+    ├── ProductEditScreen.js  # Admin: Edit product
+    └── OrderListScreen.js    # Admin: Order management
+```
+
+## Redux Store Configuration
+
+**Location**: `~/workspace/source/frontend/src/store.js:1`
+
+The Redux store is configured with multiple reducers combined using `combineReducers`:
+
+```javascript
+import { createStore, combineReducers, applyMiddleware } from "redux";
+import thunk from "redux-thunk";
+import { composeWithDevTools } from "redux-devtools-extension";
+
+const reducer = combineReducers({
+  productList: productListReducer,
+  productDetails: productDetailsReducer,
+  cart: cartReducer,
+  userLogin: userLoginReducer,
+  userRegister: userRegisterReducer,
+  userDetails: userDetailsReducer,
+  userUpdateProfile: userUpdateProfileReducer,
+  orderCreate: orderCreateReducer,
+  orderDetails: orderDetailsReducer,
+  orderPay: orderPayReducer,
+  orderListMy: orderListMyReducer,
+  userList: userListReducer,
+  userDelete: userDeleteReducer,
+  userUpdate: userUpdateReducer,
+  productDelete: productDeleteReducer,
+  productCreate: productCreateReducer,
+  productUpdate: productUpdateReducer,
+  orderDeliver: orderDeliverReducer,
+  orderList: orderListReducer,
+  productReviewCreate: productReviewCreateReducer
+});
+```
+
+### Initial State with localStorage Persistence
+
+The store initializes with data from localStorage for cart and authentication:
+
+```javascript
+const cartItemsFromStorage = localStorage.getItem("cartItems")
+  ? JSON.parse(localStorage.getItem("cartItems"))
+  : [];
+
+const userInfoFromStorage = localStorage.getItem("userInfo")
+  ? JSON.parse(localStorage.getItem("userInfo"))
+  : null;
+
+const shippingAddressFromStorage = localStorage.getItem("shippingAddress")
+  ? JSON.parse(localStorage.getItem("shippingAddress"))
+  : {};
+
+const initialState = {
+  cart: {
+    cartItems: cartItemsFromStorage,
+    shippingAddress: shippingAddressFromStorage
+  },
+  userLogin: { userInfo: userInfoFromStorage }
+};
+```
+
+### Middleware
+
+Redux Thunk enables async action creators for API calls:
+
+```javascript
+const middleware = [thunk];
+
+const store = createStore(
+  reducer,
+  initialState,
+  composeWithDevTools(applyMiddleware(...middleware))
+);
+```
+
+## State Management Categories
+
+The Redux store manages state across four main domains:
+
+<CardGroup cols={2}>
+  <Card title="User State" icon="user">
+    Authentication, profile, user management
+  </Card>
+  <Card title="Product State" icon="box">
+    Product list, details, CRUD operations
+  </Card>
+  <Card title="Cart State" icon="shopping-cart">
+    Cart items, shipping, payment method
+  </Card>
+  <Card title="Order State" icon="receipt">
+    Order creation, history, payment status
+  </Card>
+</CardGroup>
+
+## Routing Architecture
+
+**Location**: `~/workspace/source/frontend/src/App.js:1`
+
+React Router v5 handles client-side navigation with route-based code splitting:
+
+```javascript
+import { BrowserRouter as Router, Route } from "react-router-dom";
+import { Container } from "react-bootstrap";
+
+function App() {
+  return (
+    <Router>
+      <Header />
+      <main className="py-3">
+        <Container>
+          {/* Public Routes */}
+          <Route path="/" component={HomeScreen} exact />
+          <Route path="/product/:id" component={ProductScreen} />
+          <Route path="/cart/:id?" component={CartScreen} />
+          <Route path="/login" component={LoginScreen} />
+          <Route path="/register" component={RegisterScreen} />
+          
+          {/* Protected Routes */}
+          <Route path="/profile" component={ProfileScreen} />
+          <Route path="/shipping" component={ShippingScreen} />
+          <Route path="/payment" component={PaymentScreen} />
+          <Route path="/placeorder" component={PlaceOrderScreen} />
+          <Route path="/order/:id" component={OrderScreen} />
+          
+          {/* Admin Routes */}
+          <Route path="/admin/userlist" component={UserListScreen} />
+          <Route path="/admin/user/:id/edit" component={UserEditScreen} />
+          <Route path="/admin/productlist" component={ProductListScreen} />
+          <Route path="/admin/product/:id/edit" component={ProductEditScreen} />
+          <Route path="/admin/orderlist" component={OrderListScreen} />
+          
+          {/* Search & Pagination */}
+          <Route path="/search/:keyword" component={HomeScreen} />
+          <Route path="/page/:pageNumber" component={HomeScreen} />
+        </Container>
+      </main>
+      <Footer />
+    </Router>
+  );
+}
+```
+
+### Route Categories
+
+| Route Type | Pattern | Example | Purpose |
+|------------|---------|---------|---------|
+| Static | `/path` | `/login` | Fixed URL pages |
+| Dynamic | `/path/:param` | `/product/:id` | Resource-specific pages |
+| Optional | `/path/:param?` | `/cart/:id?` | Optional parameters |
+| Nested | `/path/:p1/:p2` | `/search/:keyword/page/:pageNumber` | Multiple params |
+
+## Component Architecture
+
+### Screen Components
+
+Screen components are **page-level containers** that:
+- Connect to Redux store via hooks (`useSelector`, `useDispatch`)
+- Dispatch actions on mount and user interactions
+- Handle routing and navigation
+- Compose smaller reusable components
+
+**Example**: `HomeScreen.js` structure:
+```javascript
+function HomeScreen() {
+  const dispatch = useDispatch();
+  const productList = useSelector(state => state.productList);
+  
+  useEffect(() => {
+    dispatch(listProducts(keyword, pageNumber));
+  }, [dispatch, keyword, pageNumber]);
+  
+  return (
+    <>
+      <SearchBox />
+      {loading ? <Loader /> : (
+        <>
+          <Row>
+            {products.map(product => (
+              <Product key={product._id} product={product} />
+            ))}
+          </Row>
+          <Paginate pages={pages} page={page} />
+        </>
+      )}
+    </>
+  );
+}
+```
+
+### Reusable Components
+
+Small, focused components with minimal dependencies:
+
+**`Product.js`** - Product card component
+- Props: `product` object
+- Displays image, name, rating, price
+- Links to product detail page
+
+**`Rating.js`** - Star rating display
+- Props: `value`, `text`, `color`
+- Visual star representation
+- Shows number of reviews
+
+**`Loader.js`** - Loading spinner
+- No props required
+- Bootstrap spinner animation
+- Used across multiple screens
+
+**`Message.js`** - Alert messages
+- Props: `variant` (success, danger, info, warning), `children`
+- Bootstrap alert component
+- Displays errors and notifications
+
+## Redux Action Pattern
+
+Actions follow the **request/success/fail** pattern for async operations:
+
+```javascript
+// Action Creator Example (from userActions.js)
+export const login = (email, password) => async (dispatch) => {
+  try {
+    dispatch({ type: USER_LOGIN_REQUEST });
+    
+    const { data } = await axios.post('/api/users/login', 
+      { email, password }
+    );
+    
+    dispatch({
+      type: USER_LOGIN_SUCCESS,
+      payload: data
+    });
+    
+    localStorage.setItem('userInfo', JSON.stringify(data));
+  } catch (error) {
+    dispatch({
+      type: USER_LOGIN_FAIL,
+      payload: error.response?.data.message || error.message
+    });
+  }
+};
+```
+
+### Action Types
+
+Constants defined in `~/workspace/source/frontend/src/constants/` directory:
+
+```javascript
+export const USER_LOGIN_REQUEST = 'USER_LOGIN_REQUEST';
+export const USER_LOGIN_SUCCESS = 'USER_LOGIN_SUCCESS';
+export const USER_LOGIN_FAIL = 'USER_LOGIN_FAIL';
+export const USER_LOGOUT = 'USER_LOGOUT';
+```
+
+## Reducer Pattern
+
+Reducers handle state transitions based on action types:
+
+```javascript
+// User Login Reducer Example
+export const userLoginReducer = (state = {}, action) => {
+  switch (action.type) {
+    case USER_LOGIN_REQUEST:
+      return { loading: true };
+    case USER_LOGIN_SUCCESS:
+      return { loading: false, userInfo: action.payload };
+    case USER_LOGIN_FAIL:
+      return { loading: false, error: action.payload };
+    case USER_LOGOUT:
+      return {};
+    default:
+      return state;
+  }
+};
+```
+
+### State Shape
+
+Each reducer maintains consistent state shape:
+```javascript
+{
+  loading: boolean,      // API request in progress
+  success: boolean,      // Operation succeeded
+  error: string,         // Error message
+  data: any             // Response payload
+}
+```
+
+## API Client Configuration
+
+**Location**: `~/workspace/source/frontend/src/actions/apiClient.js:1`
+
+Axios instance configured for API communication:
+
+```javascript
+import axios from 'axios';
+
+const apiClient = axios.create({
+  baseURL: 'http://localhost:80',  // NGINX proxy in production
+  headers: {
+    'Content-Type': 'application/json'
+  }
+});
+
+// Request interceptor for auth token
+apiClient.interceptors.request.use(
+  config => {
+    const userInfo = JSON.parse(localStorage.getItem('userInfo'));
+    if (userInfo?.token) {
+      config.headers.Authorization = `Bearer ${userInfo.token}`;
+    }
+    return config;
+  },
+  error => Promise.reject(error)
+);
+```
+
+## Key Features
+
+### Authentication Flow
+
+1. User submits credentials in `LoginScreen`
+2. `login` action creator dispatched
+3. API request to `/api/users/login`
+4. On success: token stored in localStorage and Redux state
+5. Protected routes check `userInfo` in state
+6. API client includes token in subsequent requests
+
+### Shopping Cart Management
+
+Cart state persisted in localStorage:
+
+```javascript
+// Add to cart action
+export const addToCart = (id, qty) => async (dispatch, getState) => {
+  const { data } = await axios.get(`/api/products/${id}`);
+  
+  dispatch({
+    type: CART_ADD_ITEM,
+    payload: {
+      product: data._id,
+      name: data.name,
+      image: data.image,
+      price: data.price,
+      countInStock: data.countInStock,
+      qty
+    }
+  });
+  
+  // Persist to localStorage
+  localStorage.setItem('cartItems', 
+    JSON.stringify(getState().cart.cartItems)
+  );
+};
+```
+
+### Product Search & Pagination
+
+`HomeScreen` handles:
+- Keyword search via URL params: `/search/:keyword`
+- Pagination: `/page/:pageNumber`
+- Combined: `/search/:keyword/page/:pageNumber`
+
+Backend API supports:
+```
+GET /api/products?keyword=phone&pageNumber=2
+```
+
+### Admin Dashboard
+
+Protected admin routes check `userInfo.isAdmin`:
+
+```javascript
+{userInfo && userInfo.isAdmin && (
+  <NavDropdown title="Admin" id="adminmenu">
+    <LinkContainer to="/admin/userlist">
+      <NavDropdown.Item>Users</NavDropdown.Item>
+    </LinkContainer>
+    <LinkContainer to="/admin/productlist">
+      <NavDropdown.Item>Products</NavDropdown.Item>
+    </LinkContainer>
+    <LinkContainer to="/admin/orderlist">
+      <NavDropdown.Item>Orders</NavDropdown.Item>
+    </LinkContainer>
+  </NavDropdown>
+)}
+```
+
+## UI Component Library
+
+React Bootstrap provides pre-styled components:
+
+<CardGroup cols={2}>
+  <Card title="Layout" icon="table-columns">
+    Container, Row, Col for responsive grid
+  </Card>
+  <Card title="Navigation" icon="bars">
+    Navbar, Nav, NavDropdown for header
+  </Card>
+  <Card title="Forms" icon="input-text">
+    Form, Form.Group, Form.Control for inputs
+  </Card>
+  <Card title="Feedback" icon="circle-info">
+    Alert, Spinner, Badge for user feedback
+  </Card>
+</CardGroup>
+
+## Development Workflow
+
+### Local Development
+```bash
+cd frontend
+npm start
+```
+- Runs on `http://localhost:3000`
+- Proxies API requests to `http://127.0.0.1:80`
+- Hot module reloading enabled
+- Redux DevTools for debugging
+
+### Production Build
+```bash
+npm run build
+```
+- Creates optimized build in `build/` directory
+- Minified JavaScript and CSS
+- Code splitting for performance
+- Served by NGINX in production
+
+## Performance Optimizations
+
+<CardGroup cols={2}>
+  <Card title="localStorage Caching" icon="floppy-disk">
+    Cart and auth state persisted across sessions
+  </Card>
+  <Card title="Redux Memoization" icon="memory">
+    useSelector prevents unnecessary re-renders
+  </Card>
+  <Card title="Lazy Loading" icon="hourglass">
+    Route-based code splitting reduces initial load
+  </Card>
+  <Card title="Image Optimization" icon="image">
+    Product images served via static file server
+  </Card>
+</CardGroup>
+
+## State Management Best Practices
+
+1. **Single Source of Truth**: Redux store is the single source for application state
+2. **Immutable Updates**: Reducers never mutate state directly
+3. **Action Creators**: Encapsulate action creation logic
+4. **Thunk Middleware**: Handle async operations cleanly
+5. **Persistence**: Critical state saved to localStorage
+6. **DevTools Integration**: Redux DevTools for debugging
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Database Schema" icon="database" href="/architecture/database">
+    Understand data models and relationships
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/introduction">
+    Complete API endpoint documentation
+  </Card>
+  <Card title="User Guide" icon="puzzle-piece" href="/user-guide/customer-workflow">
+    Learn about customer workflows
+  </Card>
+  <Card title="Admin Dashboard" icon="sitemap" href="/user-guide/admin-dashboard">
+    Explore admin features
+  </Card>
+</CardGroup>

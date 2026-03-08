@@ -1,0 +1,244 @@
+---
+title: 'Create Order'
+description: 'Create a new order with items, shipping address, and payment information'
+---
+
+## Create New Order
+
+<RequestExample>
+```http
+POST /api/orders
+```
+</RequestExample>
+
+Creates a new order with the provided items, shipping details, and payment information. The order is associated with the authenticated user.
+
+### Authentication
+
+This endpoint requires user authentication. Include a valid JWT token in the Authorization header.
+
+```http
+Authorization: Bearer <token>
+```
+
+### Request Body
+
+<ParamField body="orderItems" type="array" required>
+  Array of items to include in the order. Must contain at least one item.
+  
+  <Expandable title="orderItems properties">
+    <ParamField body="name" type="string" required>
+      Product name
+    </ParamField>
+    
+    <ParamField body="qty" type="number" required>
+      Quantity to order
+    </ParamField>
+    
+    <ParamField body="image" type="string" required>
+      URL to the product image
+    </ParamField>
+    
+    <ParamField body="price" type="number" required>
+      Price per unit
+    </ParamField>
+    
+    <ParamField body="product" type="string" required>
+      Product ID reference
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="shippingAddress" type="object" required>
+  Shipping address information
+  
+  <Expandable title="shippingAddress properties">
+    <ParamField body="address" type="string" required>
+      Street address
+    </ParamField>
+    
+    <ParamField body="city" type="string" required>
+      City name
+    </ParamField>
+    
+    <ParamField body="postalCode" type="string" required>
+      Postal or ZIP code
+    </ParamField>
+    
+    <ParamField body="country" type="string" required>
+      Country name
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="paymentMethod" type="string" required>
+  Payment method (e.g., "PayPal", "Credit Card", "Stripe")
+</ParamField>
+
+<ParamField body="itemsPrice" type="number" required>
+  Total price of all items before tax and shipping
+</ParamField>
+
+<ParamField body="taxPrice" type="number" required>
+  Tax amount
+</ParamField>
+
+<ParamField body="shippingPrice" type="number" required>
+  Shipping cost
+</ParamField>
+
+<ParamField body="totalPrice" type="number" required>
+  Total order price (itemsPrice + taxPrice + shippingPrice)
+</ParamField>
+
+### Response
+
+<ResponseField name="_id" type="string">
+  Unique order identifier
+</ResponseField>
+
+<ResponseField name="user" type="string">
+  User ID who placed the order
+</ResponseField>
+
+<ResponseField name="orderItems" type="array">
+  Array of ordered items with full details
+</ResponseField>
+
+<ResponseField name="shippingAddress" type="object">
+  Shipping address details
+</ResponseField>
+
+<ResponseField name="paymentMethod" type="string">
+  Selected payment method
+</ResponseField>
+
+<ResponseField name="itemsPrice" type="number">
+  Subtotal of items
+</ResponseField>
+
+<ResponseField name="taxPrice" type="number">
+  Tax amount
+</ResponseField>
+
+<ResponseField name="shippingPrice" type="number">
+  Shipping cost
+</ResponseField>
+
+<ResponseField name="totalPrice" type="number">
+  Total order amount
+</ResponseField>
+
+<ResponseField name="isPaid" type="boolean">
+  Payment status (default: false)
+</ResponseField>
+
+<ResponseField name="isDelivered" type="boolean">
+  Delivery status (default: false)
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  Order creation timestamp
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  Last update timestamp
+</ResponseField>
+
+### Example Request
+
+```json
+{
+  "orderItems": [
+    {
+      "name": "Wireless Headphones",
+      "qty": 2,
+      "image": "/images/headphones.jpg",
+      "price": 79.99,
+      "product": "507f1f77bcf86cd799439011"
+    },
+    {
+      "name": "Phone Case",
+      "qty": 1,
+      "image": "/images/phone-case.jpg",
+      "price": 19.99,
+      "product": "507f1f77bcf86cd799439012"
+    }
+  ],
+  "shippingAddress": {
+    "address": "123 Main Street",
+    "city": "New York",
+    "postalCode": "10001",
+    "country": "USA"
+  },
+  "paymentMethod": "PayPal",
+  "itemsPrice": 179.97,
+  "taxPrice": 14.40,
+  "shippingPrice": 10.00,
+  "totalPrice": 204.37
+}
+```
+
+### Example Response
+
+```json
+{
+  "_id": "507f191e810c19729de860ea",
+  "user": "507f1f77bcf86cd799439013",
+  "orderItems": [
+    {
+      "name": "Wireless Headphones",
+      "qty": 2,
+      "image": "/images/headphones.jpg",
+      "price": 79.99,
+      "product": "507f1f77bcf86cd799439011",
+      "_id": "507f191e810c19729de860eb"
+    },
+    {
+      "name": "Phone Case",
+      "qty": 1,
+      "image": "/images/phone-case.jpg",
+      "price": 19.99,
+      "product": "507f1f77bcf86cd799439012",
+      "_id": "507f191e810c19729de860ec"
+    }
+  ],
+  "shippingAddress": {
+    "address": "123 Main Street",
+    "city": "New York",
+    "postalCode": "10001",
+    "country": "USA"
+  },
+  "paymentMethod": "PayPal",
+  "itemsPrice": 179.97,
+  "taxPrice": 14.40,
+  "shippingPrice": 10.00,
+  "totalPrice": 204.37,
+  "isPaid": false,
+  "isDelivered": false,
+  "createdAt": "2026-03-08T10:30:00.000Z",
+  "updatedAt": "2026-03-08T10:30:00.000Z"
+}
+```
+
+### Error Responses
+
+<ResponseField name="400" type="error">
+  Bad Request - No order items provided
+  
+  ```json
+  {
+    "message": "No order items"
+  }
+  ```
+</ResponseField>
+
+<ResponseField name="401" type="error">
+  Unauthorized - Invalid or missing authentication token
+  
+  ```json
+  {
+    "message": "Not authorized, token failed"
+  }
+  ```
+</ResponseField>

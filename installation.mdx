@@ -1,0 +1,669 @@
+---
+title: 'Installation'
+description: 'Complete installation guide for G-Shop eCommerce platform'
+---
+
+This comprehensive guide covers everything you need to install and configure G-Shop, including both monolithic and microservices architectures.
+
+## System Requirements
+
+### Required Software
+
+<CardGroup cols={2}>
+  <Card title="Node.js" icon="node-js">
+    **Version:** 14.6 or higher
+    
+    ES Modules support is required for the backend services.
+  </Card>
+  
+  <Card title="MongoDB" icon="database">
+    **Version:** 4.4 or higher
+    
+    Local instance or MongoDB Atlas cloud database.
+  </Card>
+  
+  <Card title="npm/yarn" icon="box">
+    **Version:** npm 6+ or yarn 1.22+
+    
+    Package manager for dependencies.
+  </Card>
+  
+  <Card title="Docker (Optional)" icon="docker">
+    **Version:** 20.10 or higher
+    
+    For containerized microservices deployment.
+  </Card>
+</CardGroup>
+
+### Hardware Requirements
+
+- **RAM:** Minimum 4GB (8GB recommended)
+- **Storage:** Minimum 500MB free space
+- **CPU:** Dual-core processor or better
+
+## Installation Methods
+
+Choose the installation method that best fits your needs:
+
+<Tabs>
+  <Tab title="Standard Setup">
+    ### Standard Monolithic Setup
+
+    The standard setup runs G-Shop as a single application with a React frontend and Node.js backend.
+
+    <Steps>
+      <Step title="Clone Repository">
+        ```bash
+        git clone https://github.com/amitpanwar789/G-Shop.git
+        cd G-Shop
+        ```
+      </Step>
+
+      <Step title="Install Backend Dependencies">
+        ```bash
+        npm install
+        ```
+
+        This installs the following core dependencies:
+        - `express` - Web framework
+        - `mongoose` - MongoDB ODM
+        - `bcryptjs` - Password hashing
+        - `jsonwebtoken` - JWT authentication
+        - `dotenv` - Environment configuration
+        - `morgan` - HTTP request logger
+        - `multer` - File upload handling
+        - `concurrently` - Run multiple commands
+        - `nodemon` - Development server auto-reload
+      </Step>
+
+      <Step title="Install Frontend Dependencies">
+        ```bash
+        cd frontend
+        npm install
+        ```
+
+        Frontend dependencies include:
+        - `react` v18.2.0
+        - `react-redux` - State management
+        - `redux-thunk` - Async actions
+        - `react-router-dom` - Routing
+        - `react-bootstrap` - UI components
+        - `axios` - HTTP client
+      </Step>
+
+      <Step title="Configure Environment">
+        Create a `.env` file in the root directory:
+
+        ```bash .env
+        NODE_ENV=development
+        PORT=5000
+        MONGO_URI=mongodb://localhost:27017/gshop
+        JWT_SECRET=your_jwt_secret_here_change_in_production
+        ```
+
+        <Warning>
+        **Security:** Always use a strong, random JWT secret in production. Never commit your `.env` file to version control.
+        </Warning>
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="Microservices">
+    ### Microservices Architecture with Docker
+
+    G-Shop supports a microservices architecture with separate services for users, products, and orders.
+
+    <Steps>
+      <Step title="Prerequisites Check">
+        Ensure Docker and Docker Compose are installed:
+
+        ```bash
+        docker --version
+        docker-compose --version
+        ```
+
+        If not installed, visit [Docker Desktop](https://www.docker.com/products/docker-desktop) for installation.
+      </Step>
+
+      <Step title="Navigate to Backend Directory">
+        ```bash
+        cd backend
+        ```
+
+        The microservices configuration is located in the backend directory.
+      </Step>
+
+      <Step title="Review Docker Compose Configuration">
+        The `docker-compose.yml` defines three microservices:
+
+        ```yaml
+        services:
+          user-service:
+            ports: 5000:5000
+            environment:
+              - MONGO_URI=mongodb://mongo:27017/users-service
+              
+          product-service:
+            ports: 5001:5001
+            environment:
+              - MONGO_URI=mongodb://mongo:27017/products-service
+              
+          order-service:
+            ports: 5003:5003
+            environment:
+              - MONGO_URI=mongodb://mongo:27017/orders-service
+        ```
+
+        <Note>
+        Each service runs in its own container with a dedicated MongoDB database.
+        </Note>
+      </Step>
+
+      <Step title="Start All Services">
+        ```bash
+        docker-compose up -d
+        ```
+
+        This starts:
+        - User Service (port 5000)
+        - Product Service (port 5001)
+        - Order Service (port 5003)
+        - MongoDB (port 27018)
+        - Nginx reverse proxy (port 80)
+
+        <Tip>
+        View logs with: `docker-compose logs -f [service-name]`
+        </Tip>
+      </Step>
+
+      <Step title="Verify Services">
+        Check that all containers are running:
+
+        ```bash
+        docker-compose ps
+        ```
+
+        All services should show as "Up".
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## MongoDB Setup
+
+<Tabs>
+  <Tab title="Local MongoDB">
+    ### Install Local MongoDB
+
+    <Steps>
+      <Step title="Install MongoDB">
+        <CodeGroup>
+        ```bash macOS
+        # Using Homebrew
+        brew tap mongodb/brew
+        brew install mongodb-community
+        ```
+
+        ```bash Ubuntu/Debian
+        # Import public key
+        wget -qO - https://www.mongodb.org/static/pgp/server-6.0.asc | sudo apt-key add -
+
+        # Add repository
+        echo "deb [ arch=amd64,arm64 ] https://repo.mongodb.org/apt/ubuntu focal/mongodb-org/6.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-6.0.list
+
+        # Install
+        sudo apt-get update
+        sudo apt-get install -y mongodb-org
+        ```
+
+        ```bash Windows
+        # Download installer from:
+        # https://www.mongodb.com/try/download/community
+        
+        # Or use Chocolatey:
+        choco install mongodb
+        ```
+        </CodeGroup>
+      </Step>
+
+      <Step title="Start MongoDB">
+        <CodeGroup>
+        ```bash macOS
+        brew services start mongodb-community
+        ```
+
+        ```bash Linux
+        sudo systemctl start mongod
+        sudo systemctl enable mongod
+        ```
+
+        ```bash Windows
+        net start MongoDB
+        ```
+        </CodeGroup>
+      </Step>
+
+      <Step title="Verify Connection">
+        ```bash
+        mongosh
+        # or for older versions
+        mongo
+        ```
+
+        You should see the MongoDB shell prompt.
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="MongoDB Atlas">
+    ### Use MongoDB Atlas (Cloud)
+
+    <Steps>
+      <Step title="Create Account">
+        1. Visit [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
+        2. Sign up for a free account
+        3. Create a new cluster (free tier available)
+      </Step>
+
+      <Step title="Configure Network Access">
+        1. Go to Network Access in Atlas dashboard
+        2. Add IP Address
+        3. For development, you can allow access from anywhere (0.0.0.0/0)
+        
+        <Warning>
+        Restrict IP access in production environments.
+        </Warning>
+      </Step>
+
+      <Step title="Create Database User">
+        1. Go to Database Access
+        2. Add New Database User
+        3. Choose authentication method and set credentials
+        4. Grant read/write permissions
+      </Step>
+
+      <Step title="Get Connection String">
+        1. Click "Connect" on your cluster
+        2. Choose "Connect your application"
+        3. Copy the connection string
+        4. Update your `.env` file:
+
+        ```bash .env
+        MONGO_URI=mongodb+srv://<username>:<password>@cluster0.xxxxx.mongodb.net/gshop?retryWrites=true&w=majority
+        ```
+
+        Replace `<username>` and `<password>` with your credentials.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Database Seeding
+
+Populate your database with sample data for development and testing.
+
+### Understanding the Seeder
+
+The seeder script is located at `backend/seeder.js` and uses sample data from:
+- `backend/data/users.js` - Sample user accounts
+- `backend/data/products.js` - Sample product catalog
+
+```javascript backend/seeder.js
+import mongoose from 'mongoose'
+import dotenv from 'dotenv'
+import users from './data/users.js'
+import products from './data/products.js'
+import User from './user-service/modals/userModel.js'
+import Product from './product-service/models/productModel.js'
+import Order from './order-service/models/orderModel.js'
+
+dotenv.config()
+```
+
+### Import Sample Data
+
+<Steps>
+  <Step title="Import Data">
+    ```bash
+    npm run data:import
+    ```
+
+    This creates:
+    - **3 sample users** (1 admin, 2 customers)
+    - **6 sample products** (electronics)
+  </Step>
+
+  <Step title="Verify Import">
+    Check your database to confirm data was imported:
+
+    ```bash
+    mongosh gshop
+    db.users.countDocuments()
+    db.products.countDocuments()
+    ```
+  </Step>
+</Steps>
+
+### Sample User Accounts
+
+After seeding, you can log in with these accounts:
+
+<CardGroup cols={2}>
+  <Card title="Admin Account" icon="user-shield">
+    ```text
+    Email: admin@example.com
+    Password: 123456
+    Role: Administrator
+    ```
+    
+    Full access to admin panel, product management, and order management.
+  </Card>
+  
+  <Card title="Customer Account" icon="user">
+    ```text
+    Email: john@example.com
+    Password: 123456
+    Role: Customer
+    ```
+    
+    Standard user with shopping cart and order tracking.
+  </Card>
+</CardGroup>
+
+### Sample Products
+
+The seeder imports 6 products:
+
+1. **Airpods Wireless Bluetooth Headphones** - $89.99
+2. **iPhone 11 Pro 256GB Memory** - $599.99
+3. **Cannon EOS 80D DSLR Camera** - $929.99
+4. **Sony Playstation 4 Pro White Version** - $399.99
+5. **Logitech G-Series Gaming Mouse** - $49.99
+6. **Amazon Echo Dot 3rd Generation** - $29.99
+
+### Destroy Data
+
+To reset your database and remove all data:
+
+```bash
+npm run data:destroy
+```
+
+<Warning>
+This command deletes ALL data from your database. Use with caution!
+</Warning>
+
+## Running the Application
+
+### Development Mode
+
+Run both frontend and backend with hot reload:
+
+```bash
+# From root directory
+npm run dev
+```
+
+This uses `concurrently` to run:
+- **Backend:** `nodemon backend/server` on port 5000
+- **Frontend:** `npm start --prefix frontend` on port 3000
+
+<Tip>
+The frontend automatically proxies API requests to `http://localhost:5000` via the proxy setting in `frontend/package.json`.
+</Tip>
+
+### Run Services Individually
+
+<CodeGroup>
+```bash Backend Only
+npm run server
+```
+
+```bash Frontend Only
+npm run client
+# or
+cd frontend && npm start
+```
+</CodeGroup>
+
+### Production Mode
+
+Build and run the application for production:
+
+<Steps>
+  <Step title="Build Frontend">
+    ```bash
+    cd frontend
+    npm run build
+    ```
+
+    This creates an optimized production build in `frontend/build/`.
+  </Step>
+
+  <Step title="Start Backend">
+    ```bash
+    # From root directory
+    npm start
+    ```
+
+    The backend serves the static frontend files in production mode.
+  </Step>
+</Steps>
+
+## Environment Variables Reference
+
+Complete list of environment variables:
+
+| Variable | Description | Default | Required |
+|----------|-------------|---------|----------|
+| `NODE_ENV` | Environment mode | `development` | Yes |
+| `PORT` | Backend server port | `5000` | Yes |
+| `MONGO_URI` | MongoDB connection string | - | Yes |
+| `JWT_SECRET` | Secret key for JWT tokens | - | Yes |
+
+### Service-Specific Variables (Microservices)
+
+For microservices architecture, each service needs:
+
+```bash
+# User Service (.env in user-service/)
+PORT=5000
+MONGO_URI=mongodb://mongo:27017/users-service
+JWT_SECRET=SUP3RS3CR3TK3Y
+NODE_ENV=development
+
+# Product Service (.env in product-service/)
+PORT=5001
+MONGO_URI=mongodb://mongo:27017/products-service
+JWT_SECRET=SUP3RS3CR3TK3Y
+NODE_ENV=development
+
+# Order Service (.env in order-service/)
+PORT=5003
+MONGO_URI=mongodb://mongo:27017/orders-service
+JWT_SECRET=SUP3RS3CR3TK3Y
+NODE_ENV=development
+```
+
+## Project Structure
+
+Understanding G-Shop's directory structure:
+
+```
+G-Shop/
+├── backend/
+│   ├── user-service/         # User authentication & management
+│   │   ├── controller/
+│   │   ├── middleware/
+│   │   ├── modals/
+│   │   ├── routes/
+│   │   └── index.js
+│   ├── product-service/      # Product catalog & reviews
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   └── index.js
+│   ├── order-service/        # Order processing
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   └── index.js
+│   ├── data/                 # Sample data
+│   │   ├── products.js
+│   │   └── users.js
+│   ├── seeder.js             # Database seeder
+│   └── docker-compose.yml    # Microservices config
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── actions/          # Redux actions
+│   │   ├── components/       # React components
+│   │   ├── constants/        # Action types
+│   │   ├── reducers/         # Redux reducers
+│   │   ├── screens/          # Page components
+│   │   ├── store.js          # Redux store
+│   │   └── App.js
+│   └── package.json
+├── .env                      # Environment variables
+└── package.json
+```
+
+## Verification
+
+After installation, verify everything is working:
+
+<Steps>
+  <Step title="Check Backend">
+    Visit `http://localhost:5000/api/products` in your browser. You should see JSON response with products.
+  </Step>
+
+  <Step title="Check Frontend">
+    Visit `http://localhost:3000`. You should see the G-Shop homepage with product listings.
+  </Step>
+
+  <Step title="Test Authentication">
+    Try logging in with the admin account:
+    - Email: admin@example.com
+    - Password: 123456
+  </Step>
+
+  <Step title="Verify Admin Access">
+    After logging in as admin, you should have access to:
+    - Product management
+    - User management
+    - Order management
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="ES Module errors">
+    G-Shop uses ES Modules (`type: "module"` in package.json). Ensure:
+    
+    1. Node.js version is 14.6 or higher
+    2. All imports include `.js` extension:
+    
+    ```javascript
+    // Correct
+    import connectDB from './config/db.js'
+    
+    // Wrong - will cause "module not found" error
+    import connectDB from './config/db'
+    ```
+  </Accordion>
+
+  <Accordion title="MongoDB connection timeout">
+    If you see connection timeout errors:
+    
+    1. Check MongoDB is running: `mongosh` or `mongo`
+    2. Verify MONGO_URI in `.env` file
+    3. Check firewall settings
+    4. For Atlas: Verify IP whitelist and credentials
+    
+    Test connection:
+    ```javascript
+    import mongoose from 'mongoose'
+    await mongoose.connect('your-mongo-uri')
+    console.log('Connected!')
+    ```
+  </Accordion>
+
+  <Accordion title="Port already in use">
+    If ports 5000 or 3000 are already in use:
+    
+    1. Find the process using the port:
+    ```bash
+    # macOS/Linux
+    lsof -ti:5000
+    lsof -ti:3000
+    
+    # Windows
+    netstat -ano | findstr :5000
+    ```
+    
+    2. Kill the process or change the port:
+    ```bash .env
+    # Change backend port
+    PORT=5001
+    ```
+  </Accordion>
+
+  <Accordion title="bcrypt/bcryptjs errors">
+    If you see bcrypt compilation errors:
+    
+    1. Clear node_modules and reinstall:
+    ```bash
+    rm -rf node_modules package-lock.json
+    npm install
+    ```
+    
+    2. Ensure you have Python and build tools installed:
+    ```bash
+    # macOS
+    xcode-select --install
+    
+    # Ubuntu/Debian
+    sudo apt-get install build-essential
+    
+    # Windows
+    npm install --global windows-build-tools
+    ```
+  </Accordion>
+
+  <Accordion title="Proxy errors in frontend">
+    If API requests fail from frontend:
+    
+    1. Check proxy setting in `frontend/package.json`:
+    ```json
+    "proxy": "http://localhost:5000"
+    ```
+    
+    2. Ensure backend is running on port 5000
+    3. Restart frontend development server
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+Now that G-Shop is installed, explore these guides:
+
+<CardGroup cols={2}>
+  <Card title="API Reference" icon="code" href="/api/introduction">
+    Learn about available REST API endpoints
+  </Card>
+  
+  <Card title="Authentication" icon="lock" href="/api/authentication">
+    Understand JWT-based authentication
+  </Card>
+  
+  <Card title="Frontend Guide" icon="react" href="/architecture/frontend">
+    Explore React components and state management
+  </Card>
+  
+  <Card title="Deployment" icon="rocket" href="/deployment/docker">
+    Deploy G-Shop to production
+  </Card>
+</CardGroup>

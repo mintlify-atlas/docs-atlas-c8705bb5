@@ -1,0 +1,461 @@
+---
+title: "Product Catalog"
+description: "Explore how G-Shop manages product listings, search, filtering, and pagination for an efficient shopping experience."
+---
+
+## Overview
+
+The G-Shop product catalog provides a comprehensive system for browsing products with features including keyword search, pagination, and detailed product views. The catalog is built with React and Redux for optimal performance and user experience.
+
+## Product Listing
+
+### List Products Action
+
+The main product listing functionality is implemented in `frontend/src/actions/productActions.js:24`:
+
+```javascript
+export const listProducts =
+  (keyword = "", pageNumber = "") =>
+  async (dispatch) => {
+    try {
+      dispatch({ type: PRODUCT_LIST_REQUEST });
+
+      const { data } = await apiClient.get(
+        `/api/products?keyword=${keyword}&pageNumber=${pageNumber}`
+      );
+      
+      dispatch({
+        type: PRODUCT_LIST_SUCCESS,
+        payload: data,
+      });
+    } catch (error) {
+      dispatch({
+        type: PRODUCT_LIST_FAIL,
+        payload:
+          error.response && error.response.data.message
+            ? error.response.data.message
+            : error.message,
+      });
+    }
+  };
+```
+
+<Note>
+The product list supports both keyword search and pagination through URL query parameters.
+</Note>
+
+### Product List Reducer
+
+The product list state is managed in `frontend/src/reducers/productReducers.js:25`:
+
+```javascript
+export const productListReducer = (state = { products: [] }, action) => {
+  switch (action.type) {
+    case PRODUCT_LIST_REQUEST:
+      return { loading: true, products: [] };
+    case PRODUCT_LIST_SUCCESS:
+      return {
+        loading: false,
+        products: action.payload.products,
+        pages: action.payload.pages,
+        page: action.payload.page,
+      };
+    case PRODUCT_LIST_FAIL:
+      return { loading: false, error: action.payload };
+    default:
+      return state;
+  }
+};
+```
+
+## Home Screen Component
+
+The main product catalog is displayed through the HomeScreen component at `frontend/src/screens/HomeScreen.js:11`:
+
+```javascript
+function HomeScreen({ match }) {
+  const keyword = match.params.keyword;
+  const pageNumber = match.params.pageNumber || 1;
+
+  const dispatch = useDispatch();
+  const productLists = useSelector((state) => state.productList);
+  const { loading, error, products, pages, page } = productLists;
+
+  useEffect(() => {
+    dispatch(listProducts(keyword, pageNumber));
+  }, [dispatch, keyword, pageNumber]);
+
+  return (
+    <>
+      <Meta />
+      {loading ? (
+        <Loader />
+      ) : error ? (
+        <Message variant="danger">{error}</Message>
+      ) : (
+        <>
+          <Row xs={1} md={2} className="g-4">
+            {products.map((product) => (
+              <Col key={product._id} sm={12} md={6} lg={4} xl={3}>
+                <Product product={product} />
+              </Col>
+            ))}
+          </Row>
+          <Paginate
+            pages={pages}
+            page={page}
+            keyword={keyword ? keyword : ""}
+          />
+        </>
+      )}
+    </>
+  );
+}
+```
+
+<Tip>
+The catalog automatically refreshes when the keyword or page number changes, providing a seamless browsing experience.
+</Tip>
+
+## Product Details
+
+### Get Product Details Action
+
+Individual product information is fetched using `frontend/src/actions/productActions.js:48`:
+
+```javascript
+export const listProductDetails = (id) => async (dispatch) => {
+  try {
+    dispatch({ type: PRODUCT_DETAILS_REQUEST });
+    
+    const { data } = await apiClient.get(`/api/products/${id}`);
+    
+    dispatch({
+      type: PRODUCT_DETAILS_SUCCESS,
+      payload: data,
+    });
+  } catch (error) {
+    dispatch({
+      type: PRODUCT_DETAILS_FAIL,
+      payload:
+        error.response && error.response.data.message
+          ? error.response.data.message
+          : error.message,
+    });
+  }
+};
+```
+
+### Product Details Reducer
+
+The product details state is managed in `frontend/src/reducers/productReducers.js:43`:
+
+```javascript
+export const productDetailsReducer = (state = { product: {} }, action) => {
+  switch (action.type) {
+    case PRODUCT_DETAILS_REQUEST:
+      return { loading: true, ...state };
+    case PRODUCT_DETAILS_SUCCESS:
+      return { loading: false, product: action.payload };
+    case PRODUCT_DETAILS_FAIL:
+      return { loading: false, error: action.payload };
+    default:
+      return state;
+  }
+};
+```
+
+## Product Screen Component
+
+The detailed product view is implemented in `frontend/src/screens/ProductScreen.js:24`:
+
+### Key Features
+
+<AccordionGroup>
+
+<Accordion title="Product Information Display">
+The product screen displays comprehensive product information:
+
+```javascript
+<ListGroup variant="flush">
+  <ListGroup.Item>
+    <h3>{product.name}</h3>
+  </ListGroup.Item>
+  <ListGroup.Item>
+    <Rating
+      value={product.rating}
+      text={`${product.numReviews} reviews`}
+    />
+  </ListGroup.Item>
+  <ListGroup.Item>Price: ₹{product.price}</ListGroup.Item>
+  <ListGroup.Item>
+    Description: {product.description}
+  </ListGroup.Item>
+</ListGroup>
+```
+</Accordion>
+
+<Accordion title="Stock Availability">
+Real-time stock status is displayed to users:
+
+```javascript
+<ListGroup.Item>
+  <Row>
+    <Col>Status:</Col>
+    <Col>
+      {product.countInStock > 0 ? "In Stock" : "Out Of Stock"}
+    </Col>
+  </Row>
+</ListGroup.Item>
+```
+</Accordion>
+
+<Accordion title="Quantity Selection">
+Users can select quantity based on available stock:
+
+```javascript
+{product.countInStock > 0 && (
+  <ListGroup.Item>
+    <Row>
+      <Col>Qty</Col>
+      <Col>
+        <Form.Control
+          as="select"
+          value={qty}
+          onChange={(e) => setQty(e.target.value)}
+        >
+          {[...Array(product.countInStock).keys()].map(
+            (x) => (
+              <option key={x + 1} value={x + 1}>
+                {x + 1}
+              </option>
+            )
+          )}
+        </Form.Control>
+      </Col>
+    </Row>
+  </ListGroup.Item>
+)}
+```
+</Accordion>
+
+<Accordion title="Add to Cart">
+Products can be added to cart directly from the detail page:
+
+```javascript
+const addToCartHandler = () => {
+  history.push(`/cart/${match.params.id}?qty=${qty}`);
+};
+
+<Button
+  onClick={addToCartHandler}
+  className="btn-block"
+  type="button"
+  disabled={product.countInStock === 0}
+>
+  Add To Cart
+</Button>
+```
+</Accordion>
+
+</AccordionGroup>
+
+## Search and Filtering
+
+The product catalog supports keyword-based search through URL parameters:
+
+```
+/search/:keyword/page/:pageNumber
+```
+
+Search queries are processed server-side and return filtered results with pagination support.
+
+## Pagination
+
+The catalog includes built-in pagination to handle large product inventories efficiently:
+
+- Configurable items per page
+- Page number navigation
+- Search query persistence across pages
+- Loading states during page transitions
+
+## Admin Product Management
+
+Administrators have additional capabilities for managing the product catalog:
+
+### Delete Product
+
+```javascript
+export const deleteProduct = (id) => async (dispatch, getState) => {
+  try {
+    dispatch({
+      type: PRODUCT_DELETE_REQUEST,
+    });
+
+    const {
+      userLogin: { userInfo },
+    } = getState();
+
+    const config = {
+      headers: {
+        Authorization: `Bearer ${userInfo.token}`,
+      },
+    };
+
+    await apiClient.delete(`/api/products/${id}`, config);
+
+    dispatch({
+      type: PRODUCT_DELETE_SUCCESS,
+    });
+  } catch (error) {
+    dispatch({
+      type: PRODUCT_DELETE_FAIL,
+      payload:
+        error.response && error.response.data.message
+          ? error.response.data.message
+          : error.message,
+    });
+  }
+};
+```
+
+### Create Product
+
+```javascript
+export const createProduct = () => async (dispatch, getState) => {
+  try {
+    dispatch({
+      type: PRODUCT_CREATE_REQUEST,
+    });
+
+    const {
+      userLogin: { userInfo },
+    } = getState();
+
+    const config = {
+      headers: {
+        Authorization: `Bearer ${userInfo.token}`,
+      },
+    };
+
+    const { data } = await apiClient.post(`/api/products`, {}, config);
+
+    dispatch({
+      type: PRODUCT_CREATE_SUCCESS,
+      payload: data,
+    });
+  } catch (error) {
+    dispatch({
+      type: PRODUCT_CREATE_FAIL,
+      payload:
+        error.response && error.response.data.message
+          ? error.response.data.message
+          : error.message,
+    });
+  }
+};
+```
+
+### Update Product
+
+```javascript
+export const updateProduct = (product) => async (dispatch, getState) => {
+  try {
+    dispatch({
+      type: PRODUCT_UPDATE_REQUEST,
+    });
+
+    const {
+      userLogin: { userInfo },
+    } = getState();
+
+    const config = {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${userInfo.token}`,
+      },
+    };
+
+    const { data } = await apiClient.put(
+      `/api/products/${product._id}/`,
+      product,
+      config
+    );
+
+    dispatch({
+      type: PRODUCT_UPDATE_SUCCESS,
+      payload: data,
+    });
+  } catch (error) {
+    dispatch({
+      type: PRODUCT_UPDATE_FAIL,
+      payload:
+        error.response && error.response.data.message
+          ? error.response.data.message
+          : error.message,
+    });
+  }
+};
+```
+
+<Warning>
+All product management operations require admin authentication and include proper authorization headers.
+</Warning>
+
+## Product Data Structure
+
+Products in G-Shop include the following information:
+
+<ResponseField name="_id" type="string" required>
+  Unique product identifier
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Product name displayed to users
+</ResponseField>
+
+<ResponseField name="image" type="string" required>
+  URL to the product image
+</ResponseField>
+
+<ResponseField name="price" type="number" required>
+  Product price in rupees
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Detailed product description
+</ResponseField>
+
+<ResponseField name="countInStock" type="number" required>
+  Available inventory quantity
+</ResponseField>
+
+<ResponseField name="rating" type="number">
+  Average user rating (0-5)
+</ResponseField>
+
+<ResponseField name="numReviews" type="number">
+  Total number of customer reviews
+</ResponseField>
+
+## Best Practices
+
+<CardGroup cols={2}>
+
+<Card title="Responsive Layout" icon="mobile">
+Product grid adapts to different screen sizes with responsive columns
+</Card>
+
+<Card title="Loading States" icon="spinner">
+Clear loading indicators during data fetching operations
+</Card>
+
+<Card title="Error Handling" icon="triangle-exclamation">
+User-friendly error messages for failed requests
+</Card>
+
+<Card title="SEO Optimization" icon="magnifying-glass">
+Meta tags and structured data for better search visibility
+</Card>
+
+</CardGroup>

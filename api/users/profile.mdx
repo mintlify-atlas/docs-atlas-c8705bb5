@@ -1,0 +1,218 @@
+---
+title: 'User Profile'
+description: 'Get and update the authenticated user profile'
+---
+
+## Get User Profile
+
+Retrieve the profile information for the currently authenticated user.
+
+### Endpoint
+
+<CodeGroup>
+```bash GET
+/api/users/profile
+```
+</CodeGroup>
+
+### Authentication
+
+**Required:** User must be authenticated
+
+Include JWT token in Authorization header:
+```bash
+Authorization: Bearer <token>
+```
+
+### Response
+
+<ResponseField name="_id" type="string">
+  Unique identifier for the user
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Full name of the user
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Email address of the user
+</ResponseField>
+
+<ResponseField name="isAdmin" type="boolean">
+  Whether the user has admin privileges
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X GET http://localhost:5001/api/users/profile \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:5001/api/users/profile', {
+  method: 'GET',
+  headers: {
+    'Authorization': `Bearer ${token}`,
+  }
+});
+
+const data = await response.json();
+```
+</CodeGroup>
+
+### Example Response
+
+<CodeGroup>
+```json 200 Success
+{
+  "_id": "507f1f77bcf86cd799439011",
+  "name": "John Doe",
+  "email": "john.doe@example.com",
+  "isAdmin": false
+}
+```
+
+```json 404 Not Found
+{
+  "message": "User not found"
+}
+```
+
+```json 401 Unauthorized
+{
+  "message": "Not authorized, token failed"
+}
+```
+</CodeGroup>
+
+---
+
+## Update User Profile
+
+Update the profile information for the currently authenticated user.
+
+### Endpoint
+
+<CodeGroup>
+```bash PUT
+/api/users/profile
+```
+</CodeGroup>
+
+### Authentication
+
+**Required:** User must be authenticated
+
+Include JWT token in Authorization header:
+```bash
+Authorization: Bearer <token>
+```
+
+### Request Body
+
+All fields are optional. Only provided fields will be updated.
+
+<ParamField body="name" type="string">
+  Updated full name for the user
+</ParamField>
+
+<ParamField body="email" type="string">
+  Updated email address for the user
+</ParamField>
+
+<ParamField body="password" type="string">
+  New password for the user account (will be hashed before storage)
+</ParamField>
+
+### Response
+
+<ResponseField name="_id" type="string">
+  Unique identifier for the user
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Updated full name of the user
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Updated email address of the user
+</ResponseField>
+
+<ResponseField name="isAdmin" type="boolean">
+  Whether the user has admin privileges
+</ResponseField>
+
+<ResponseField name="token" type="string">
+  New JWT authentication token (refresh your stored token with this value)
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X PUT http://localhost:5001/api/users/profile \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Smith",
+    "email": "john.smith@example.com"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:5001/api/users/profile', {
+  method: 'PUT',
+  headers: {
+    'Authorization': `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    name: 'John Smith',
+    email: 'john.smith@example.com'
+  })
+});
+
+const data = await response.json();
+```
+</CodeGroup>
+
+### Example Response
+
+<CodeGroup>
+```json 200 Success
+{
+  "_id": "507f1f77bcf86cd799439011",
+  "name": "John Smith",
+  "email": "john.smith@example.com",
+  "isAdmin": false,
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+```json 404 Not Found
+{
+  "message": "User not found"
+}
+```
+
+```json 401 Unauthorized
+{
+  "message": "Not authorized, token failed"
+}
+```
+</CodeGroup>
+
+### Notes
+
+- Only the authenticated user can update their own profile
+- If updating the password, it will be automatically hashed before storage
+- A new JWT token is returned and should replace the existing token
+- Omitted fields will retain their current values
+
+## Source Reference
+
+Get Profile: `backend/user-service/controller/userControllers.js:29`
+
+Update Profile: `backend/user-service/controller/userControllers.js:81`

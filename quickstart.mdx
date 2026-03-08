@@ -1,80 +1,216 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: 'Quickstart'
+description: 'Get G-Shop running locally in 5 minutes'
 ---
 
-## Get started in three steps
+Get your G-Shop eCommerce platform up and running in minutes. This guide will help you set up a complete development environment with sample data.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+Before you begin, ensure you have the following installed:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+- **Node.js** v14.6 or higher (ES Modules support required)
+- **MongoDB** (local instance or MongoDB Atlas)
+- **npm** or **yarn** package manager
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+G-Shop uses ECMAScript Modules (ESM) in the backend. Make sure you have Node.js v14.6+ installed to avoid compatibility issues.
 </Note>
+
+## Quick Setup
+
+<Steps>
+  <Step title="Clone and Install Dependencies">
+    Clone the repository and install dependencies for both backend and frontend:
+
+    ```bash
+    # Clone the repository
+    git clone <your-repo-url>
+    cd g-shop
+
+    # Install backend dependencies
+    npm install
+
+    # Install frontend dependencies
+    cd frontend
+    npm install
+    cd ..
+    ```
+  </Step>
+
+  <Step title="Configure Environment Variables">
+    Create a `.env` file in the root directory with the following configuration:
+
+    ```bash .env
+    NODE_ENV=development
+    PORT=5000
+    MONGO_URI=mongodb://localhost:27017/gshop
+    JWT_SECRET=abc123
+    ```
+
+    <Warning>
+    Change the `JWT_SECRET` to a secure random string in production environments.
+    </Warning>
+  </Step>
+
+  <Step title="Start MongoDB">
+    Make sure MongoDB is running on your system:
+
+    ```bash
+    # For macOS (using Homebrew)
+    brew services start mongodb-community
+
+    # For Linux (using systemd)
+    sudo systemctl start mongod
+
+    # For Windows
+    net start MongoDB
+    ```
+
+    <Tip>
+    Alternatively, you can use MongoDB Atlas by updating the `MONGO_URI` in your `.env` file with your Atlas connection string.
+    </Tip>
+  </Step>
+
+  <Step title="Seed the Database">
+    Populate your database with sample products and users:
+
+    ```bash
+    npm run data:import
+    ```
+
+    This will create sample products and users including an admin account:
+
+    <CodeGroup>
+    ```text Admin Account
+    Email: admin@example.com
+    Password: 123456
+    ```
+
+    ```text Customer Account
+    Email: john@example.com
+    Password: 123456
+    ```
+    </CodeGroup>
+
+    <Note>
+    The seeder script imports 6 sample products including electronics like AirPods, iPhone 11 Pro, Canon DSLR Camera, PlayStation 4, Logitech Gaming Mouse, and Amazon Echo Dot.
+    </Note>
+  </Step>
+
+  <Step title="Start the Development Server">
+    Run both the backend and frontend concurrently:
+
+    ```bash
+    npm run dev
+    ```
+
+    This command starts:
+    - Backend API server on `http://localhost:5000`
+    - React frontend on `http://localhost:3000`
+
+    <Tip>
+    You can also run servers individually:
+    - Backend only: `npm run server`
+    - Frontend only: `npm run client`
+    </Tip>
+  </Step>
+
+  <Step title="Access the Application">
+    Open your browser and navigate to:
+
+    ```
+    http://localhost:3000
+    ```
+
+    You should see the G-Shop homepage with the sample products loaded from the database.
+  </Step>
+</Steps>
+
+## What's Next?
+
+<CardGroup cols={2}>
+  <Card
+    title="Installation Guide"
+    icon="gear"
+    href="/installation"
+  >
+    Detailed setup instructions including microservices architecture and Docker deployment
+  </Card>
+  
+  <Card
+    title="API Reference"
+    icon="code"
+    href="/api/introduction"
+  >
+    Explore the REST API endpoints for products, users, and orders
+  </Card>
+  
+  <Card
+    title="Frontend Architecture"
+    icon="react"
+    href="/architecture/frontend"
+  >
+    Learn about the React components and Redux state management
+  </Card>
+  
+  <Card
+    title="Authentication"
+    icon="lock"
+    href="/api/authentication"
+  >
+    Understand JWT-based authentication and protected routes
+  </Card>
+</CardGroup>
+
+## Common Commands
+
+Here are the most frequently used commands for G-Shop:
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Run both frontend and backend in development mode |
+| `npm run server` | Run backend only with nodemon |
+| `npm run client` | Run frontend only |
+| `npm run data:import` | Import sample data into database |
+| `npm run data:destroy` | Remove all data from database |
+| `npm start` | Run backend in production mode |
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Module not found error">
+    Make sure you're using Node.js v14.6+ and that all `.js` extensions are included in import statements. G-Shop uses ES Modules.
+
+    ```javascript
+    // Correct
+    import connectDB from './config/db.js'
+    
+    // Incorrect
+    import connectDB from './config/db'
+    ```
+  </Accordion>
+
+  <Accordion title="MongoDB connection failed">
+    Verify that:
+    1. MongoDB is running on your system
+    2. The `MONGO_URI` in your `.env` file is correct
+    3. You have the necessary permissions to access the database
+
+    Check the connection with:
+    ```bash
+    mongo --eval "db.stats()"
+    ```
+  </Accordion>
+
+  <Accordion title="Port already in use">
+    If port 5000 or 3000 is already in use, you can change them:
+    
+    - Backend: Update `PORT` in your `.env` file
+    - Frontend: Update the port in `frontend/package.json` proxy setting
+  </Accordion>
+</AccordionGroup>
+
+## Need Help?
+
+Having issues with the setup? Check out the detailed [Installation Guide](/installation) or reach out to the community for support.

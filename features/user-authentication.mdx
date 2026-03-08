@@ -1,0 +1,421 @@
+---
+title: "User Authentication"
+description: "Comprehensive guide to user authentication in G-Shop, including login, registration, and JWT-based session management."
+---
+
+## Overview
+
+G-Shop implements a secure JWT-based authentication system that handles user registration, login, and session management. User authentication is required for checkout, order tracking, and profile management.
+
+## Authentication Flow
+
+The authentication system uses Redux for state management and JWT tokens for secure API communication. User information and tokens are persisted in localStorage to maintain sessions across page refreshes.
+
+## User Login
+
+### Login Action
+
+The login process is implemented in `frontend/src/actions/userActions.js:30`:
+
+```javascript
+export const login = (email, password) => async (dispatch) => {
+  try {
+    dispatch({
+      type: USER_LOGIN_REQUEST,
+    });
+
+    const config = {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    };
+
+    const { data } = await apiClient.post(
+      "/api/users/login/",
+      { email, password },
+      config
+    );
+
+    dispatch({
+      type: USER_LOGIN_SUCCESS,
+      payload: data,
+    });
+
+    localStorage.setItem("userInfo", JSON.stringify(data));
+  } catch (error) {
+    dispatch({
+      type: USER_LOGIN_FAIL,
+      payload:
+        error.response && error.response.data.message
+          ? error.response.data.message
+          : error.message,
+    });
+  }
+};
+```
+
+<Note>
+The login action stores the JWT token and user information in localStorage for persistent authentication across sessions.
+</Note>
+
+### Login Screen Component
+
+The login UI is implemented in `frontend/src/screens/LoginScreen.js:10`:
+
+```javascript
+const LoginScreen = ({ location, history }) => {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+
+  const dispatch = useDispatch()
+
+  const userLogin = useSelector((state) => state.userLogin)
+  const { loading, error, userInfo } = userLogin
+
+  const redirect = location.search ? location.search.split('=')[1] : '/'
+
+  useEffect(() => {
+    if (userInfo) {
+      history.push(redirect)
+    }
+  }, [history, userInfo, redirect])
+
+  const submitHandler = (e) => {
+    e.preventDefault()
+    dispatch(login(email, password))
+  }
+  
+  // Form JSX...
+}
+```
+
+<Tip>
+The login screen supports redirect URLs, allowing users to return to their intended destination after authentication.
+</Tip>
+
+## User Registration
+
+### Registration Action
+
+New user registration is handled in `frontend/src/actions/userActions.js:73`:
+
+```javascript
+export const register = (name, email, password) => async (dispatch) => {
+  try {
+    dispatch({
+      type: USER_REGISTER_REQUEST,
+    });
+    
+    const config = {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    };
+    
+    const { data } = await apiClient.post(
+      "/api/users",
+      { name, email, password },
+      config
+    );
+
+    dispatch({
+      type: USER_REGISTER_SUCCESS,
+      payload: data,
+    });
+
+    dispatch({
+      type: USER_LOGIN_SUCCESS,
+      payload: data,
+    });
+
+    localStorage.setItem("userInfo", JSON.stringify(data));
+  } catch (error) {
+    dispatch({
+      type: USER_REGISTER_FAIL,
+      payload:
+        error.response && error.response.data.message
+          ? error.response.data.message
+          : error.message,
+    });
+  }
+};
+```
+
+<Note>
+Upon successful registration, the user is automatically logged in without requiring a separate login step.
+</Note>
+
+## JWT Token Management
+
+### Authorization Headers
+
+Protected API requests include the JWT token in the Authorization header:
+
+```javascript
+const {
+  userLogin: { userInfo },
+} = getState();
+
+const config = {
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${userInfo.token}`,
+  },
+};
+```
+
+This pattern is used throughout the application in `frontend/src/actions/userActions.js:124` and other action files.
+
+## User Logout
+
+### Logout Action
+
+The logout process clears user data and resets related state:
+
+```javascript
+export const logout = () => (dispatch) => {
+  localStorage.removeItem("userInfo");
+  dispatch({ type: USER_LOGOUT });
+  dispatch({ type: USER_DETAILS_RESET });
+  dispatch({ type: ORDER_LIST_MY_RESET });
+  dispatch({ type: USER_LIST_RESET });
+};
+```
+
+<Warning>
+Logout clears all user-related data including profile details, order history, and admin-specific data to ensure complete session cleanup.
+</Warning>
+
+## User Reducers
+
+### Login Reducer
+
+The login state is managed in `frontend/src/reducers/userReducers.js:29`:
+
+```javascript
+export const userLoginReducer = (state = {}, action) => {
+  switch (action.type) {
+    case USER_LOGIN_REQUEST:
+      return { loading: true };
+    case USER_LOGIN_SUCCESS:
+      return { loading: false, userInfo: action.payload };
+    case USER_LOGIN_FAIL:
+      return { loading: false, error: action.payload };
+    case USER_LOGOUT:
+      return {};
+    default:
+      return state;
+  }
+};
+```
+
+### Register Reducer
+
+Registration state is tracked separately in `frontend/src/reducers/userReducers.js:44`:
+
+```javascript
+export const userRegisterReducer = (state = {}, action) => {
+  switch (action.type) {
+    case USER_REGISTER_REQUEST:
+      return { loading: true };
+    case USER_REGISTER_SUCCESS:
+      return { loading: false, userInfo: action.payload };
+    case USER_REGISTER_FAIL:
+      return { loading: false, error: action.payload };
+    default:
+      return state;
+  }
+};
+```
+
+## Profile Management
+
+### Get User Details
+
+Authenticated users can fetch their profile information:
+
+```javascript
+export const getUserDetails = (id) => async (dispatch, getState) => {
+  try {
+    dispatch({
+      type: USER_DETAILS_REQUEST,
+    });
+
+    const {
+      userLogin: { userInfo },
+    } = getState();
+
+    const config = {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${userInfo.token}`,
+      },
+    };
+
+    const { data } = await apiClient.get(`/api/users/${id}/`, config);
+
+    dispatch({
+      type: USER_DETAILS_SUCCESS,
+      payload: data,
+    });
+  } catch (error) {
+    dispatch({
+      type: USER_DETAILS_FAIL,
+      payload:
+        error.response && error.response.data.message
+          ? error.response.data.message
+          : error.message,
+    });
+  }
+};
+```
+
+### Update User Profile
+
+Users can update their profile information in `frontend/src/actions/userActions.js:145`:
+
+```javascript
+export const updateUserProfile = (user) => async (dispatch, getState) => {
+  try {
+    dispatch({
+      type: USER_UPDATE_PROFILE_REQUEST,
+    });
+
+    const {
+      userLogin: { userInfo },
+    } = getState();
+
+    const config = {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${userInfo.token}`,
+      },
+    };
+
+    const { data } = await apiClient.put(`/api/users/profile/`, user, config);
+    
+    dispatch({
+      type: USER_UPDATE_PROFILE_SUCCESS,
+      payload: data,
+    });
+  } catch (error) {
+    dispatch({
+      type: USER_UPDATE_PROFILE_FAIL,
+      payload:
+        error.response && error.response.data.message
+          ? error.response.data.message
+          : error.message,
+    });
+  }
+};
+```
+
+## Admin User Management
+
+Administrators have additional capabilities for managing users:
+
+<AccordionGroup>
+
+<Accordion title="List All Users">
+```javascript
+export const listUsers = () => async (dispatch, getState) => {
+  const {
+    userLogin: { userInfo },
+  } = getState();
+
+  const config = {
+    headers: {
+      Authorization: `Bearer ${userInfo.token}`,
+    },
+  };
+
+  const { data } = await apiClient.get(`/api/users/`, config);
+
+  dispatch({
+    type: USER_LIST_SUCCESS,
+    payload: data,
+  });
+};
+```
+</Accordion>
+
+<Accordion title="Delete User">
+```javascript
+export const deleteUser = (id) => async (dispatch, getState) => {
+  const {
+    userLogin: { userInfo },
+  } = getState();
+
+  const config = {
+    headers: {
+      Authorization: `Bearer ${userInfo.token}`,
+    },
+  };
+
+  await apiClient.delete(`/api/users/${id}/`, config);
+
+  dispatch({ type: USER_DELETE_SUCCESS });
+};
+```
+</Accordion>
+
+<Accordion title="Update User">
+```javascript
+export const updateUser = (user) => async (dispatch, getState) => {
+  const {
+    userLogin: { userInfo },
+  } = getState();
+
+  const config = {
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${userInfo.token}`,
+    },
+  };
+
+  const { data } = await apiClient.put(
+    `/api/users/${user._id}/`, 
+    user, 
+    config
+  );
+
+  dispatch({ type: USER_UPDATE_SUCCESS });
+  dispatch({ type: USER_DETAILS_SUCCESS, payload: data });
+};
+```
+</Accordion>
+
+</AccordionGroup>
+
+## Security Features
+
+<CardGroup cols={2}>
+
+<Card title="JWT Authentication" icon="lock">
+Secure token-based authentication for all protected routes
+</Card>
+
+<Card title="Password Protection" icon="key">
+Passwords are never stored in client-side state or localStorage
+</Card>
+
+<Card title="Session Persistence" icon="clock">
+User sessions persist across browser refreshes using localStorage
+</Card>
+
+<Card title="Automatic Logout" icon="sign-out">
+User data is completely cleared on logout for security
+</Card>
+
+</CardGroup>
+
+## Error Handling
+
+The authentication system provides detailed error messages for common scenarios:
+
+- Invalid credentials
+- Network errors
+- Server-side validation failures
+- Token expiration
+
+All errors are captured and displayed to users through the UI, with loading states to provide feedback during API calls.

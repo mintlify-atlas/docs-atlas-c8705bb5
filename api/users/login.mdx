@@ -1,0 +1,115 @@
+---
+title: 'Login User'
+description: 'Authenticate a user and receive an access token'
+---
+
+## Endpoint
+
+<CodeGroup>
+```bash POST
+/api/users/login
+```
+</CodeGroup>
+
+## Authentication
+
+No authentication required (Public endpoint)
+
+## Request Body
+
+<ParamField body="email" type="string" required>
+  Email address of the user account
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Password for the user account
+</ParamField>
+
+## Response
+
+<ResponseField name="_id" type="string">
+  Unique identifier for the user
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Full name of the user
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Email address of the user
+</ResponseField>
+
+<ResponseField name="isAdmin" type="boolean">
+  Whether the user has admin privileges
+</ResponseField>
+
+<ResponseField name="token" type="string">
+  JWT authentication token to be used in subsequent authenticated requests
+</ResponseField>
+
+## Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X POST http://localhost:5001/api/users/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "john.doe@example.com",
+    "password": "securePassword123"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:5001/api/users/login', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    email: 'john.doe@example.com',
+    password: 'securePassword123'
+  })
+});
+
+const data = await response.json();
+```
+</CodeGroup>
+
+## Example Response
+
+<CodeGroup>
+```json 200 Success
+{
+  "_id": "507f1f77bcf86cd799439011",
+  "name": "John Doe",
+  "email": "john.doe@example.com",
+  "isAdmin": false,
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjUwN2YxZjc3YmNmODZjZDc5OTQzOTAxMSIsImlhdCI6MTYzMjE1MDQwMH0..."
+}
+```
+
+```json 401 Unauthorized
+{
+  "message": "Invalid email or password"
+}
+```
+</CodeGroup>
+
+## Usage
+
+Include the returned token in the `Authorization` header for authenticated requests:
+
+```bash
+Authorization: Bearer <token>
+```
+
+## Notes
+
+- The password is compared against the hashed password stored in the database using bcrypt
+- The JWT token should be stored securely on the client side (e.g., in httpOnly cookies or secure storage)
+- Use the token for all subsequent authenticated API requests
+- Token expiration is configured in the token generation utility
+
+## Source Reference
+
+Implementation: `backend/user-service/controller/userControllers.js:8`

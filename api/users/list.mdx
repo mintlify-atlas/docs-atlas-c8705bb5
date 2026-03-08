@@ -1,0 +1,394 @@
+---
+title: 'List Users'
+description: 'Admin endpoints for managing users'
+---
+
+<Warning>
+**Admin Access Required**: All endpoints on this page require admin privileges.
+</Warning>
+
+## Get All Users
+
+Retrieve a list of all registered users in the system.
+
+### Endpoint
+
+<CodeGroup>
+```bash GET
+/api/users
+```
+</CodeGroup>
+
+### Authentication
+
+**Required:** Admin authentication
+
+Include JWT token in Authorization header. The user must have `isAdmin: true`.
+
+```bash
+Authorization: Bearer <admin-token>
+```
+
+### Response
+
+Returns an array of user objects (without password fields).
+
+<Expandable title="User Object">
+  <ResponseField name="_id" type="string">
+    Unique identifier for the user
+  </ResponseField>
+
+  <ResponseField name="name" type="string">
+    Full name of the user
+  </ResponseField>
+
+  <ResponseField name="email" type="string">
+    Email address of the user
+  </ResponseField>
+
+  <ResponseField name="isAdmin" type="boolean">
+    Whether the user has admin privileges
+  </ResponseField>
+
+  <ResponseField name="createdAt" type="string">
+    ISO 8601 timestamp of when the user was created
+  </ResponseField>
+
+  <ResponseField name="updatedAt" type="string">
+    ISO 8601 timestamp of when the user was last updated
+  </ResponseField>
+</Expandable>
+
+### Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X GET http://localhost:5001/api/users \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:5001/api/users', {
+  method: 'GET',
+  headers: {
+    'Authorization': `Bearer ${adminToken}`,
+  }
+});
+
+const users = await response.json();
+```
+</CodeGroup>
+
+### Example Response
+
+<CodeGroup>
+```json 200 Success
+[
+  {
+    "_id": "507f1f77bcf86cd799439011",
+    "name": "John Doe",
+    "email": "john.doe@example.com",
+    "isAdmin": false,
+    "createdAt": "2024-01-15T10:30:00.000Z",
+    "updatedAt": "2024-01-15T10:30:00.000Z"
+  },
+  {
+    "_id": "507f1f77bcf86cd799439012",
+    "name": "Jane Admin",
+    "email": "jane.admin@example.com",
+    "isAdmin": true,
+    "createdAt": "2024-01-10T08:00:00.000Z",
+    "updatedAt": "2024-01-20T14:45:00.000Z"
+  }
+]
+```
+
+```json 401 Unauthorized
+{
+  "message": "Not authorized, admin access required"
+}
+```
+</CodeGroup>
+
+---
+
+## Get User by ID
+
+Retrieve detailed information about a specific user.
+
+### Endpoint
+
+<CodeGroup>
+```bash GET
+/api/users/:id
+```
+</CodeGroup>
+
+### Authentication
+
+**Required:** Admin authentication
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the user to retrieve
+</ParamField>
+
+### Response
+
+<ResponseField name="_id" type="string">
+  Unique identifier for the user
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Full name of the user
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Email address of the user
+</ResponseField>
+
+<ResponseField name="isAdmin" type="boolean">
+  Whether the user has admin privileges
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp of when the user was created
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  ISO 8601 timestamp of when the user was last updated
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X GET http://localhost:5001/api/users/507f1f77bcf86cd799439011 \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const userId = '507f1f77bcf86cd799439011';
+const response = await fetch(`http://localhost:5001/api/users/${userId}`, {
+  method: 'GET',
+  headers: {
+    'Authorization': `Bearer ${adminToken}`,
+  }
+});
+
+const user = await response.json();
+```
+</CodeGroup>
+
+### Example Response
+
+<CodeGroup>
+```json 200 Success
+{
+  "_id": "507f1f77bcf86cd799439011",
+  "name": "John Doe",
+  "email": "john.doe@example.com",
+  "isAdmin": false,
+  "createdAt": "2024-01-15T10:30:00.000Z",
+  "updatedAt": "2024-01-15T10:30:00.000Z"
+}
+```
+
+```json 404 Not Found
+{
+  "message": "User not found"
+}
+```
+</CodeGroup>
+
+---
+
+## Update User
+
+Update user information including admin privileges.
+
+### Endpoint
+
+<CodeGroup>
+```bash PUT
+/api/users/:id
+```
+</CodeGroup>
+
+### Authentication
+
+**Required:** Admin authentication
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the user to update
+</ParamField>
+
+### Request Body
+
+All fields are optional. Only provided fields will be updated.
+
+<ParamField body="name" type="string">
+  Updated full name for the user
+</ParamField>
+
+<ParamField body="email" type="string">
+  Updated email address for the user
+</ParamField>
+
+<ParamField body="isAdmin" type="boolean">
+  Update admin privileges for the user
+</ParamField>
+
+### Response
+
+<ResponseField name="_id" type="string">
+  Unique identifier for the user
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Updated full name of the user
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Updated email address of the user
+</ResponseField>
+
+<ResponseField name="isAdmin" type="boolean">
+  Updated admin status
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X PUT http://localhost:5001/api/users/507f1f77bcf86cd799439011 \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "isAdmin": true
+  }'
+```
+
+```javascript JavaScript
+const userId = '507f1f77bcf86cd799439011';
+const response = await fetch(`http://localhost:5001/api/users/${userId}`, {
+  method: 'PUT',
+  headers: {
+    'Authorization': `Bearer ${adminToken}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    name: 'John Doe',
+    isAdmin: true
+  })
+});
+
+const updatedUser = await response.json();
+```
+</CodeGroup>
+
+### Example Response
+
+<CodeGroup>
+```json 200 Success
+{
+  "_id": "507f1f77bcf86cd799439011",
+  "name": "John Doe",
+  "email": "john.doe@example.com",
+  "isAdmin": true
+}
+```
+
+```json 404 Not Found
+{
+  "message": "User not found"
+}
+```
+</CodeGroup>
+
+---
+
+## Delete User
+
+Remove a user from the system.
+
+### Endpoint
+
+<CodeGroup>
+```bash DELETE
+/api/users/:id
+```
+</CodeGroup>
+
+### Authentication
+
+**Required:** Admin authentication
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  MongoDB ObjectId of the user to delete
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message of the deletion
+</ResponseField>
+
+### Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X DELETE http://localhost:5001/api/users/507f1f77bcf86cd799439011 \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+```javascript JavaScript
+const userId = '507f1f77bcf86cd799439011';
+const response = await fetch(`http://localhost:5001/api/users/${userId}`, {
+  method: 'DELETE',
+  headers: {
+    'Authorization': `Bearer ${adminToken}`,
+  }
+});
+
+const result = await response.json();
+```
+</CodeGroup>
+
+### Example Response
+
+<CodeGroup>
+```json 200 Success
+{
+  "message": "User removed"
+}
+```
+
+```json 404 Not Found
+{
+  "message": "User not found"
+}
+```
+</CodeGroup>
+
+### Notes
+
+- This action is irreversible
+- All user data will be permanently deleted
+- Related data in other services may need to be handled separately
+
+## Source Reference
+
+Get All Users: `backend/user-service/controller/userControllers.js:109`
+
+Get User by ID: `backend/user-service/controller/userControllers.js:132`
+
+Update User: `backend/user-service/controller/userControllers.js:146`
+
+Delete User: `backend/user-service/controller/userControllers.js:117`

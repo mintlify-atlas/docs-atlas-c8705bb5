@@ -1,0 +1,685 @@
+---
+title: 'Database Architecture'
+description: 'MongoDB schemas and data models powering G-Shop'
+---
+
+## Database Overview
+
+G-Shop uses **MongoDB** as its database, with **Mongoose** as the Object Document Mapper (ODM). The database architecture follows a document-based NoSQL approach with three main collections managed by their respective microservices.
+
+<CardGroup cols={3}>
+  <Card title="Users Collection" icon="users">
+    Authentication and user profiles
+  </Card>
+  <Card title="Products Collection" icon="box-open">
+    Product catalog with nested reviews
+  </Card>
+  <Card title="Orders Collection" icon="file-invoice">
+    Orders with embedded items and addresses
+  </Card>
+</CardGroup>
+
+## Connection Configuration
+
+Each microservice maintains its own MongoDB connection using the same pattern:
+
+**Location**: `~/workspace/source/backend/*/config/db.js`
+
+```javascript
+import mongoose from 'mongoose';
+
+const connectDB = async () => {
+  try {
+    const conn = await mongoose.connect(process.env.MONGO_URI, {
+      useUnifiedTopology: true,
+      useNewUrlParser: true
+    });
+    console.log(`MongoDB Connected: ${conn.connection.host}`);
+  } catch (error) {
+    console.error(`Error: ${error.message}`);
+    process.exit(1);
+  }
+};
+
+export default connectDB;
+```
+
+### Environment Configuration
+
+Connection string stored in `.env` file:
+```bash
+MONGO_URI=mongodb://localhost:27017/gshop
+# or for MongoDB Atlas:
+MONGO_URI=mongodb+srv://username:password@cluster.mongodb.net/gshop
+```
+
+## User Model
+
+**Location**: `~/workspace/source/backend/user-service/modals/userModel.js:1`
+
+### Schema Definition
+
+```javascript
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+
+const userSchema = mongoose.Schema({
+  name: {
+    type: String,
+    required: true
+  },
+  email: {
+    type: String,
+    required: true,
+    unique: true
+  },
+  password: {
+    type: String,
+    required: true
+  },
+  isAdmin: {
+    type: Boolean,
+    required: true,
+    default: false
+  }
+}, {
+  timestamps: true  // Adds createdAt and updatedAt
+});
+```
+
+### Model Methods
+
+#### Password Matching
+Instance method to compare passwords during login:
+
+```javascript
+userSchema.methods.matchPassword = async function(enteredPassword) {
+  return await bcrypt.compare(enteredPassword, this.password);
+};
+```
+
+#### Password Hashing
+Pre-save hook to hash passwords before storing:
+
+```javascript
+userSchema.pre('save', async function(next) {
+  if (!this.isModified('password')) {
+    next();
+  }
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password, salt);
+});
+```
+
+### Document Structure
+
+```json
+{
+  "_id": "ObjectId",
+  "name": "John Doe",
+  "email": "john@example.com",
+  "password": "$2a$10$hashed_password_string",
+  "isAdmin": false,
+  "createdAt": "2024-01-15T10:30:00.000Z",
+  "updatedAt": "2024-01-15T10:30:00.000Z"
+}
+```
+
+### Key Features
+
+<CardGroup cols={2}>
+  <Card title="Unique Email" icon="envelope">
+    Email field has unique index to prevent duplicates
+  </Card>
+  <Card title="Password Security" icon="lock">
+    Passwords hashed with bcryptjs before storage
+  </Card>
+  <Card title="Role-Based Access" icon="user-shield">
+    isAdmin flag for authorization checks
+  </Card>
+  <Card title="Timestamps" icon="clock">
+    Automatic tracking of creation and updates
+  </Card>
+</CardGroup>
+
+## Product Model
+
+**Location**: `~/workspace/source/backend/product-service/models/productModel.js:1`
+
+### Review Schema (Nested)
+
+```javascript
+const reviewSchema = mongoose.Schema({
+  name: { 
+    type: String, 
+    required: true 
+  },
+  rating: { 
+    type: Number, 
+    required: true 
+  },
+  comment: { 
+    type: String, 
+    required: true 
+  },
+  user: {
+    type: mongoose.Schema.Types.ObjectId,
+    required: true,
+    ref: 'User'
+  }
+}, {
+  timestamps: true
+});
+```
+
+### Product Schema
+
+```javascript
+const productSchema = mongoose.Schema({
+  user: {
+    type: mongoose.Schema.Types.ObjectId,
+    required: true,
+    ref: 'User'  // Reference to User who created product
+  },
+  name: {
+    type: String,
+    required: true
+  },
+  image: {
+    type: String,
+    required: true
+  },
+  brand: {
+    type: String,
+    required: true
+  },
+  category: {
+    type: String,
+    required: true
+  },
+  description: {
+    type: String,
+    required: true
+  },
+  reviews: [reviewSchema],  // Array of nested review documents
+  rating: {
+    type: Number,
+    required: true,
+    default: 0
+  },
+  numReviews: {
+    type: Number,
+    required: true,
+    default: 0
+  },
+  price: {
+    type: Number,
+    required: true,
+    default: 0
+  },
+  countInStock: {
+    type: Number,
+    required: true,
+    default: 0
+  }
+}, {
+  timestamps: true
+});
+
+const Product = mongoose.model('Product', productSchema);
+```
+
+### Document Structure
+
+```json
+{
+  "_id": "ObjectId",
+  "user": "ObjectId (ref: User)",
+  "name": "Apple iPhone 14 Pro",
+  "image": "/uploads/iphone14.jpg",
+  "brand": "Apple",
+  "category": "Electronics",
+  "description": "Latest iPhone with A16 Bionic chip",
+  "reviews": [
+    {
+      "_id": "ObjectId",
+      "name": "John Doe",
+      "rating": 5,
+      "comment": "Excellent phone!",
+      "user": "ObjectId (ref: User)",
+      "createdAt": "2024-01-15T10:30:00.000Z",
+      "updatedAt": "2024-01-15T10:30:00.000Z"
+    }
+  ],
+  "rating": 4.5,
+  "numReviews": 12,
+  "price": 999.99,
+  "countInStock": 50,
+  "createdAt": "2024-01-01T00:00:00.000Z",
+  "updatedAt": "2024-01-15T10:30:00.000Z"
+}
+```
+
+### Key Features
+
+<CardGroup cols={2}>
+  <Card title="Nested Reviews" icon="comments">
+    Reviews embedded as subdocuments for performance
+  </Card>
+  <Card title="User References" icon="link">
+    ObjectId references to User collection
+  </Card>
+  <Card title="Inventory Tracking" icon="boxes-stacked">
+    countInStock field for stock management
+  </Card>
+  <Card title="Aggregate Ratings" icon="star">
+    Calculated rating and review count fields
+  </Card>
+</CardGroup>
+
+## Order Model
+
+**Location**: `~/workspace/source/backend/order-service/models/orderModel.js:1`
+
+### Schema Definition
+
+```javascript
+const orderSchema = mongoose.Schema({
+  user: {
+    type: mongoose.Schema.Types.ObjectId,
+    required: true,
+    ref: 'User'
+  },
+  orderItems: [
+    {
+      name: { type: String, required: true },
+      qty: { type: Number, required: true },
+      image: { type: String, required: true },
+      price: { type: Number, required: true },
+      product: {
+        type: mongoose.Schema.Types.ObjectId,
+        required: true,
+        ref: 'Product'
+      }
+    }
+  ],
+  shippingAddress: {
+    address: { type: String, required: true },
+    city: { type: String, required: true },
+    postalCode: { type: String, required: true },
+    country: { type: String, required: true }
+  },
+  paymentMethod: {
+    type: String,
+    required: true
+  },
+  paymentResult: {
+    id: { type: String },
+    status: { type: String },
+    update_time: { type: String },
+    email_address: { type: String }
+  },
+  taxPrice: {
+    type: Number,
+    required: true,
+    default: 0.0
+  },
+  shippingPrice: {
+    type: Number,
+    required: true,
+    default: 0.0
+  },
+  totalPrice: {
+    type: Number,
+    required: true,
+    default: 0.0
+  },
+  isPaid: {
+    type: Boolean,
+    required: true,
+    default: false
+  },
+  paidAt: {
+    type: Date
+  },
+  isDelivered: {
+    type: Boolean,
+    required: true,
+    default: false
+  },
+  deliveredAt: {
+    type: Date
+  }
+}, {
+  timestamps: true
+});
+
+const Order = mongoose.model('Order', orderSchema);
+```
+
+### Document Structure
+
+```json
+{
+  "_id": "ObjectId",
+  "user": "ObjectId (ref: User)",
+  "orderItems": [
+    {
+      "_id": "ObjectId",
+      "name": "Apple iPhone 14 Pro",
+      "qty": 1,
+      "image": "/uploads/iphone14.jpg",
+      "price": 999.99,
+      "product": "ObjectId (ref: Product)"
+    }
+  ],
+  "shippingAddress": {
+    "address": "123 Main St",
+    "city": "New York",
+    "postalCode": "10001",
+    "country": "USA"
+  },
+  "paymentMethod": "PayPal",
+  "paymentResult": {
+    "id": "PAY-123456789",
+    "status": "COMPLETED",
+    "update_time": "2024-01-15T10:30:00Z",
+    "email_address": "buyer@example.com"
+  },
+  "taxPrice": 80.00,
+  "shippingPrice": 10.00,
+  "totalPrice": 1089.99,
+  "isPaid": true,
+  "paidAt": "2024-01-15T10:30:00.000Z",
+  "isDelivered": false,
+  "deliveredAt": null,
+  "createdAt": "2024-01-15T10:00:00.000Z",
+  "updatedAt": "2024-01-15T10:30:00.000Z"
+}
+```
+
+### Key Features
+
+<CardGroup cols={2}>
+  <Card title="Embedded Order Items" icon="list">
+    Complete product snapshot at time of order
+  </Card>
+  <Card title="Nested Address" icon="location-dot">
+    Shipping address stored as subdocument
+  </Card>
+  <Card title="Payment Integration" icon="credit-card">
+    Payment result from gateway (PayPal, Stripe)
+  </Card>
+  <Card title="Order Lifecycle" icon="rotate">
+    Track paid and delivered status with timestamps
+  </Card>
+</CardGroup>
+
+## Data Relationships
+
+### Entity Relationship Diagram
+
+```
+┌─────────────┐
+│    User     │
+│─────────────│
+│ _id         │◄─────┐
+│ name        │      │
+│ email       │      │ (created by)
+│ password    │      │
+│ isAdmin     │      │
+└─────────────┘      │
+       ▲             │
+       │             │
+       │(created by) │
+       │             │
+┌──────┴──────┐      │
+│   Order     │      │
+│─────────────│      │
+│ _id         │      │
+│ user        │──────┘
+│ orderItems[]│──────┐
+│ shipping... │      │ (contains)
+│ payment...  │      │
+└─────────────┘      │
+                     │
+                     ▼
+              ┌─────────────┐
+              │   Product   │
+              │─────────────│
+              │ _id         │
+              │ user        │──┐
+              │ name        │  │
+              │ reviews[]   │  │ (created by)
+              │ price       │  │
+              │ stock       │  │
+              └─────────────┘  │
+                     ▲         │
+                     └─────────┘
+```
+
+### Reference Types
+
+**One-to-Many**: User → Products
+- One user can create many products
+- Product.user references User._id
+
+**One-to-Many**: User → Orders
+- One user can have many orders
+- Order.user references User._id
+
+**Many-to-Many**: Products ↔ Orders
+- Products referenced in Order.orderItems array
+- Products can appear in multiple orders
+
+**One-to-Many**: Product → Reviews
+- Reviews embedded in Product.reviews array
+- Review.user references User._id for author
+
+## Indexes
+
+### Automatic Indexes
+
+MongoDB automatically creates indexes for:
+- `_id` field on all collections (unique)
+- `email` field on Users collection (unique)
+
+### Recommended Indexes
+
+For optimal query performance:
+
+```javascript
+// User collection
+db.users.createIndex({ email: 1 }, { unique: true });
+
+// Product collection
+db.products.createIndex({ category: 1 });
+db.products.createIndex({ name: "text", description: "text" });
+db.products.createIndex({ rating: -1 });
+db.products.createIndex({ price: 1 });
+
+// Order collection
+db.orders.createIndex({ user: 1 });
+db.orders.createIndex({ isPaid: 1, isDelivered: 1 });
+db.orders.createIndex({ createdAt: -1 });
+```
+
+## Query Patterns
+
+### Common Queries
+
+#### Find Products by Category
+```javascript
+Product.find({ category: 'Electronics' })
+  .sort({ createdAt: -1 })
+  .limit(10);
+```
+
+#### Get User Orders with Population
+```javascript
+Order.find({ user: userId })
+  .populate('user', 'name email')
+  .sort({ createdAt: -1 });
+```
+
+#### Search Products
+```javascript
+Product.find({
+  name: { $regex: keyword, $options: 'i' }
+})
+.skip(pageSize * (page - 1))
+.limit(pageSize);
+```
+
+#### Get Top Rated Products
+```javascript
+Product.find({})
+  .sort({ rating: -1 })
+  .limit(3);
+```
+
+### Aggregation Pipelines
+
+#### Calculate Average Product Rating
+```javascript
+Product.aggregate([
+  { $match: { category: 'Electronics' } },
+  { $group: {
+      _id: null,
+      avgRating: { $avg: '$rating' },
+      count: { $sum: 1 }
+    }
+  }
+]);
+```
+
+#### Order Statistics
+```javascript
+Order.aggregate([
+  { $match: { isPaid: true } },
+  { $group: {
+      _id: null,
+      totalRevenue: { $sum: '$totalPrice' },
+      orderCount: { $sum: 1 }
+    }
+  }
+]);
+```
+
+## Data Validation
+
+### Schema-Level Validation
+
+Mongoose enforces:
+- **Required fields**: `required: true`
+- **Data types**: String, Number, Boolean, Date, ObjectId
+- **Default values**: Automatically populated on creation
+- **Unique constraints**: Email uniqueness for users
+
+### Application-Level Validation
+
+Controllers validate:
+- Email format with regex
+- Password strength requirements
+- Product price ranges
+- Order item quantities
+- Stock availability before order creation
+
+## Data Seeding
+
+**Location**: `~/workspace/source/backend/seeder.js`
+
+Development utility to populate database with sample data:
+
+```javascript
+import users from './data/users.js';
+import products from './data/products.js';
+
+const importData = async () => {
+  await User.deleteMany();
+  await Product.deleteMany();
+  await Order.deleteMany();
+  
+  const createdUsers = await User.insertMany(users);
+  const adminUser = createdUsers[0]._id;
+  
+  const sampleProducts = products.map(product => ({
+    ...product,
+    user: adminUser
+  }));
+  
+  await Product.insertMany(sampleProducts);
+};
+```
+
+### Usage
+```bash
+# Import sample data
+npm run data:import
+
+# Delete all data
+npm run data:destroy
+```
+
+## Performance Considerations
+
+<CardGroup cols={2}>
+  <Card title="Embedded vs Referenced" icon="diagram-project">
+    Reviews embedded in products for read performance
+  </Card>
+  <Card title="Lean Queries" icon="feather">
+    Use .lean() for read-only operations
+  </Card>
+  <Card title="Field Selection" icon="filter">
+    Select only needed fields with .select()
+  </Card>
+  <Card title="Connection Pooling" icon="share-nodes">
+    Mongoose manages connection pool automatically
+  </Card>
+</CardGroup>
+
+### Optimization Strategies
+
+1. **Embedding**: Reviews embedded in products (high read:write ratio)
+2. **Referencing**: User references in products and orders (avoid duplication)
+3. **Denormalization**: Product details copied to order items (preserve history)
+4. **Indexing**: Index frequently queried fields (category, user, dates)
+
+## Backup and Migration
+
+### Database Backup
+```bash
+# Export entire database
+mongodump --uri="mongodb://localhost:27017/gshop" --out=/backup
+
+# Export specific collection
+mongoexport --uri="mongodb://localhost:27017/gshop" \
+  --collection=products --out=products.json
+```
+
+### Data Migration
+```bash
+# Import database backup
+mongorestore --uri="mongodb://localhost:27017/gshop" /backup
+
+# Import collection
+mongoimport --uri="mongodb://localhost:27017/gshop" \
+  --collection=products --file=products.json
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Architecture Overview" icon="sitemap" href="/architecture/overview">
+    Understand overall system architecture
+  </Card>
+  <Card title="Microservices" icon="cubes" href="/architecture/microservices">
+    Learn about backend service layer
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/introduction">
+    Complete API endpoint documentation
+  </Card>
+  <Card title="Quickstart" icon="seedling" href="/quickstart">
+    Populate database with test data
+  </Card>
+</CardGroup>

@@ -1,0 +1,329 @@
+---
+title: 'Environment Variables'
+description: 'Complete reference for all environment variables used in G-Shop'
+---
+
+## Overview
+
+G-Shop uses environment variables to configure the microservices, database connections, authentication, and runtime behavior. Variables can be set in `docker-compose.yml` or in `.env` files for local development.
+
+## Core Environment Variables
+
+### User Service
+
+<ParamField path="PORT" type="number" default="5000" required>
+  The port number on which the user service listens for requests.
+</ParamField>
+
+<ParamField path="MONGO_URI" type="string" required>
+  MongoDB connection string for the user service database.
+  
+  **Development**: `mongodb://mongo:27017/users-service`
+  
+  **Production**: Use a fully qualified MongoDB connection string with authentication
+</ParamField>
+
+<ParamField path="JWT_SECRET" type="string" required>
+  Secret key used to sign and verify JWT tokens for user authentication.
+  
+  <Warning>
+  Change this from the default value in production. Use a strong, randomly generated secret.
+  </Warning>
+</ParamField>
+
+<ParamField path="NODE_ENV" type="string" default="development">
+  Runtime environment identifier. Affects error handling and stack traces.
+  
+  **Values**: `development`, `production`
+</ParamField>
+
+### Product Service
+
+<ParamField path="PORT" type="number" default="5001" required>
+  The port number on which the product service listens for requests.
+</ParamField>
+
+<ParamField path="MONGO_URI" type="string" required>
+  MongoDB connection string for the product service database.
+  
+  **Development**: `mongodb://mongo:27017/products-service`
+  
+  **Production**: Use a fully qualified MongoDB connection string with authentication
+</ParamField>
+
+<ParamField path="JWT_SECRET" type="string" required>
+  Secret key for JWT token verification (must match user service).
+</ParamField>
+
+<ParamField path="NODE_ENV" type="string" default="development">
+  Runtime environment identifier.
+</ParamField>
+
+### Order Service
+
+<ParamField path="PORT" type="number" default="5003" required>
+  The port number on which the order service listens for requests.
+</ParamField>
+
+<ParamField path="MONGO_URI" type="string" required>
+  MongoDB connection string for the order service database.
+  
+  **Development**: `mongodb://mongo:27017/orders-service`
+  
+  **Production**: Use a fully qualified MongoDB connection string with authentication
+</ParamField>
+
+<ParamField path="JWT_SECRET" type="string" required>
+  Secret key for JWT token verification (must match user service).
+</ParamField>
+
+<ParamField path="NODE_ENV" type="string" default="development">
+  Runtime environment identifier.
+</ParamField>
+
+## Configuration in docker-compose.yml
+
+Environment variables are configured directly in the `docker-compose.yml` file:
+
+<CodeGroup>
+
+```yaml User Service Configuration
+user-service:
+  build: ./user-service
+  ports:
+    - 5000:5000
+  environment:
+    - PORT=5000
+    - MONGO_URI=mongodb://mongo:27017/users-service
+    - JWT_SECRET=SUP3RS3CR3TK3Y
+    - NODE_ENV=developement
+```
+
+```yaml Product Service Configuration
+product-service:
+  build: ./product-service
+  ports:
+    - 5001:5001
+  environment:
+    - PORT=5001
+    - MONGO_URI=mongodb://mongo:27017/products-service
+    - JWT_SECRET=SUP3RS3CR3TK3Y
+    - NODE_ENV=developement
+```
+
+```yaml Order Service Configuration
+order-service:
+  build: ./order-service
+  ports:
+    - 5003:5003
+  environment:
+    - PORT=5003
+    - MONGO_URI=mongodb://mongo:27017/orders-service
+    - JWT_SECRET=SUP3RS3CR3TK3Y
+    - NODE_ENV=developement
+```
+
+</CodeGroup>
+
+## Local Development Setup
+
+For local development without Docker, create a `.env` file in each service directory:
+
+<CodeGroup>
+
+```bash user-service/.env
+PORT=5000
+MONGO_URI=mongodb://localhost:27017/users-service
+JWT_SECRET=your-secret-key-here
+NODE_ENV=development
+```
+
+```bash product-service/.env
+PORT=5001
+MONGO_URI=mongodb://localhost:27017/products-service
+JWT_SECRET=your-secret-key-here
+NODE_ENV=development
+```
+
+```bash order-service/.env
+PORT=5003
+MONGO_URI=mongodb://localhost:27017/orders-service
+JWT_SECRET=your-secret-key-here
+NODE_ENV=development
+```
+
+</CodeGroup>
+
+<Note>
+Make sure to add `.env` to your `.gitignore` file to prevent committing sensitive credentials.
+</Note>
+
+## Production Configuration
+
+### Security Best Practices
+
+<Warning>
+Never use the default JWT secret (`SUP3RS3CR3TK3Y`) in production. Generate a strong random secret.
+</Warning>
+
+Generate a secure JWT secret:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+```
+
+### Production Environment Variables
+
+<CodeGroup>
+
+```yaml Production docker-compose.yml
+user-service:
+  environment:
+    - PORT=5000
+    - MONGO_URI=mongodb://admin:password@mongo-host:27017/users-service?authSource=admin
+    - JWT_SECRET=${JWT_SECRET}
+    - NODE_ENV=production
+```
+
+```bash Production .env file
+JWT_SECRET=your-generated-secure-secret-here
+MONGO_HOST=your-mongo-cluster.mongodb.net
+MONGO_USER=admin
+MONGO_PASSWORD=securepassword123
+```
+
+</CodeGroup>
+
+### MongoDB Connection Strings
+
+For production, use authenticated MongoDB connections:
+
+**Self-hosted MongoDB**:
+```
+mongodb://username:password@host:27017/database?authSource=admin
+```
+
+**MongoDB Atlas**:
+```
+mongodb+srv://username:password@cluster.mongodb.net/database?retryWrites=true&w=majority
+```
+
+**Replica Set**:
+```
+mongodb://username:password@host1:27017,host2:27017,host3:27017/database?replicaSet=rs0
+```
+
+## Environment Variable Reference Table
+
+| Variable | Service | Required | Default | Description |
+|----------|---------|----------|---------|-------------|
+| `PORT` | User | Yes | 5000 | User service port |
+| `PORT` | Product | Yes | 5001 | Product service port |
+| `PORT` | Order | Yes | 5003 | Order service port |
+| `MONGO_URI` | All | Yes | - | MongoDB connection string |
+| `JWT_SECRET` | All | Yes | - | JWT signing secret |
+| `NODE_ENV` | All | No | development | Runtime environment |
+
+## Usage in Application Code
+
+Environment variables are accessed using `process.env` throughout the application:
+
+<CodeGroup>
+
+```javascript Server Configuration
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
+```
+
+```javascript Database Connection
+const mongoose = require('mongoose');
+
+const connectDB = async () => {
+  const connect = await mongoose.connect(process.env.MONGO_URI, {
+    useNewUrlParser: true,
+    useUnifiedTopology: true
+  });
+  console.log(`MongoDB Connected: ${connect.connection.host}`);
+};
+```
+
+```javascript JWT Authentication
+const jwt = require('jsonwebtoken');
+
+const generateToken = (id) => {
+  return jwt.sign({ id }, process.env.JWT_SECRET, {
+    expiresIn: '30d'
+  });
+};
+
+const verifyToken = (token) => {
+  return jwt.verify(token, process.env.JWT_SECRET);
+};
+```
+
+```javascript Error Handling
+const errorHandler = (err, req, res, next) => {
+  res.status(err.statusCode || 500).json({
+    message: err.message,
+    // Only show stack trace in development
+    stack: process.env.NODE_ENV === 'production' ? null : err.stack,
+  });
+};
+```
+
+</CodeGroup>
+
+## Validation and Debugging
+
+### Check Current Environment Variables
+
+Inside a running container:
+
+```bash
+docker exec -it user-service env | grep -E "PORT|MONGO_URI|JWT_SECRET|NODE_ENV"
+```
+
+### Common Issues
+
+<AccordionGroup>
+  <Accordion title="Services can't connect to MongoDB">
+    **Problem**: `MongoNetworkError: failed to connect to server`
+    
+    **Solution**: Verify `MONGO_URI` uses the service name `mongo` instead of `localhost` when running in Docker:
+    ```
+    mongodb://mongo:27017/database  ✓ Correct
+    mongodb://localhost:27017/database  ✗ Wrong
+    ```
+  </Accordion>
+
+  <Accordion title="JWT token verification fails">
+    **Problem**: `JsonWebTokenError: invalid signature`
+    
+    **Solution**: Ensure `JWT_SECRET` is identical across all services. Check for whitespace or encoding issues.
+  </Accordion>
+
+  <Accordion title="Port already in use">
+    **Problem**: `Error: listen EADDRINUSE: address already in use :::5000`
+    
+    **Solution**: Change the external port mapping in `docker-compose.yml` or stop the conflicting service.
+  </Accordion>
+</AccordionGroup>
+
+## Frontend Configuration
+
+The React frontend uses a proxy configuration in `package.json`:
+
+```json
+{
+  "proxy": "http://127.0.0.1:80"
+}
+```
+
+This proxies API requests to the Nginx server during development, avoiding CORS issues.
+
+<Note>
+The frontend build process uses `react-scripts build` which requires no additional environment variables.
+</Note>

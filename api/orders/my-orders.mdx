@@ -1,0 +1,239 @@
+---
+title: 'Get My Orders'
+description: 'Retrieve all orders for the authenticated user'
+---
+
+## Get User Orders
+
+<RequestExample>
+```http
+GET /api/orders/myorders
+```
+</RequestExample>
+
+Retrieves all orders placed by the currently authenticated user. Orders are returned with complete details including items, shipping, and payment information.
+
+### Authentication
+
+This endpoint requires user authentication. Include a valid JWT token in the Authorization header.
+
+```http
+Authorization: Bearer <token>
+```
+
+### Response
+
+Returns an array of order objects. Each order contains the following fields:
+
+<ResponseField name="orders" type="array">
+  Array of all orders for the authenticated user
+  
+  <Expandable title="order properties">
+    <ResponseField name="_id" type="string">
+      Unique order identifier
+    </ResponseField>
+    
+    <ResponseField name="user" type="string">
+      User ID who placed the order
+    </ResponseField>
+    
+    <ResponseField name="orderItems" type="array">
+      Array of ordered items with full details
+      
+      <Expandable title="orderItems properties">
+        <ResponseField name="_id" type="string">
+          Order item ID
+        </ResponseField>
+        
+        <ResponseField name="name" type="string">
+          Product name
+        </ResponseField>
+        
+        <ResponseField name="qty" type="number">
+          Quantity ordered
+        </ResponseField>
+        
+        <ResponseField name="image" type="string">
+          Product image URL
+        </ResponseField>
+        
+        <ResponseField name="price" type="number">
+          Price per unit
+        </ResponseField>
+        
+        <ResponseField name="product" type="string">
+          Product ID reference
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    
+    <ResponseField name="shippingAddress" type="object">
+      Shipping address details
+      
+      <Expandable title="shippingAddress properties">
+        <ResponseField name="address" type="string">
+          Street address
+        </ResponseField>
+        
+        <ResponseField name="city" type="string">
+          City name
+        </ResponseField>
+        
+        <ResponseField name="postalCode" type="string">
+          Postal or ZIP code
+        </ResponseField>
+        
+        <ResponseField name="country" type="string">
+          Country name
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    
+    <ResponseField name="paymentMethod" type="string">
+      Payment method used
+    </ResponseField>
+    
+    <ResponseField name="paymentResult" type="object">
+      Payment transaction details (if payment completed)
+    </ResponseField>
+    
+    <ResponseField name="itemsPrice" type="number">
+      Subtotal of items
+    </ResponseField>
+    
+    <ResponseField name="taxPrice" type="number">
+      Tax amount
+    </ResponseField>
+    
+    <ResponseField name="shippingPrice" type="number">
+      Shipping cost
+    </ResponseField>
+    
+    <ResponseField name="totalPrice" type="number">
+      Total order amount
+    </ResponseField>
+    
+    <ResponseField name="isPaid" type="boolean">
+      Payment status
+    </ResponseField>
+    
+    <ResponseField name="paidAt" type="string">
+      Payment completion timestamp (if paid)
+    </ResponseField>
+    
+    <ResponseField name="isDelivered" type="boolean">
+      Delivery status
+    </ResponseField>
+    
+    <ResponseField name="deliveredAt" type="string">
+      Delivery completion timestamp (if delivered)
+    </ResponseField>
+    
+    <ResponseField name="createdAt" type="string">
+      Order creation timestamp
+    </ResponseField>
+    
+    <ResponseField name="updatedAt" type="string">
+      Last update timestamp
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example Request
+
+```bash
+GET /api/orders/myorders
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+### Example Response
+
+```json
+[
+  {
+    "_id": "507f191e810c19729de860ea",
+    "user": "507f1f77bcf86cd799439013",
+    "orderItems": [
+      {
+        "_id": "507f191e810c19729de860eb",
+        "name": "Wireless Headphones",
+        "qty": 2,
+        "image": "/images/headphones.jpg",
+        "price": 79.99,
+        "product": "507f1f77bcf86cd799439011"
+      }
+    ],
+    "shippingAddress": {
+      "address": "123 Main Street",
+      "city": "New York",
+      "postalCode": "10001",
+      "country": "USA"
+    },
+    "paymentMethod": "PayPal",
+    "paymentResult": {
+      "id": "PAYID-123456789",
+      "status": "COMPLETED",
+      "update_time": "2026-03-08T10:35:00.000Z",
+      "email_address": "john.doe@example.com"
+    },
+    "itemsPrice": 159.98,
+    "taxPrice": 12.80,
+    "shippingPrice": 10.00,
+    "totalPrice": 182.78,
+    "isPaid": true,
+    "paidAt": "2026-03-08T10:35:00.000Z",
+    "isDelivered": true,
+    "deliveredAt": "2026-03-10T14:20:00.000Z",
+    "createdAt": "2026-03-08T10:30:00.000Z",
+    "updatedAt": "2026-03-10T14:20:00.000Z"
+  },
+  {
+    "_id": "507f191e810c19729de860ed",
+    "user": "507f1f77bcf86cd799439013",
+    "orderItems": [
+      {
+        "_id": "507f191e810c19729de860ee",
+        "name": "Laptop Stand",
+        "qty": 1,
+        "image": "/images/laptop-stand.jpg",
+        "price": 49.99,
+        "product": "507f1f77bcf86cd799439014"
+      }
+    ],
+    "shippingAddress": {
+      "address": "123 Main Street",
+      "city": "New York",
+      "postalCode": "10001",
+      "country": "USA"
+    },
+    "paymentMethod": "Credit Card",
+    "itemsPrice": 49.99,
+    "taxPrice": 4.00,
+    "shippingPrice": 5.00,
+    "totalPrice": 58.99,
+    "isPaid": false,
+    "isDelivered": false,
+    "createdAt": "2026-03-07T15:45:00.000Z",
+    "updatedAt": "2026-03-07T15:45:00.000Z"
+  }
+]
+```
+
+### Response Details
+
+- Orders are returned in an array, sorted by creation date
+- Each order includes complete details about items, shipping, and payment
+- The `isPaid` and `isDelivered` fields indicate order status
+- Empty array `[]` is returned if the user has no orders
+
+### Error Responses
+
+<ResponseField name="401" type="error">
+  Unauthorized - Invalid or missing authentication token
+  
+  ```json
+  {
+    "message": "Not authorized, token failed"
+  }
+  ```
+</ResponseField>

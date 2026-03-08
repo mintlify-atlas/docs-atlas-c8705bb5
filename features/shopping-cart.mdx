@@ -1,0 +1,227 @@
+---
+title: "Shopping Cart"
+description: "Learn how the shopping cart feature works in G-Shop, including adding items, quantity management, and local storage persistence."
+---
+
+## Overview
+
+The G-Shop shopping cart provides a seamless shopping experience with real-time updates, quantity management, and persistent storage. The cart state is managed using Redux and persisted to browser localStorage to maintain the cart across sessions.
+
+## Key Features
+
+- Add products to cart with selected quantity
+- Update item quantities in real-time
+- Remove items from cart
+- Calculate subtotals automatically
+- Persist cart data in localStorage
+- Seamless checkout flow integration
+
+## Redux Implementation
+
+### Cart Actions
+
+The cart functionality is implemented through Redux actions located in `frontend/src/actions/cartActions.js:4`:
+
+<CodeGroup>
+
+```javascript Add to Cart
+export const addToCart = (id, qty) => async (dispatch, getState) => {
+  const { data } = await apiClient.get(`/api/products/${id}`)
+
+  dispatch({
+    type: CART_ADD_ITEM,
+    payload: {
+      product: data._id,
+      name: data.name,
+      image: data.image,
+      price: data.price,
+      countInStock: data.countInStock,
+      qty,
+    },
+  })
+
+  localStorage.setItem('cartItems', JSON.stringify(getState().cart.cartItems))
+}
+```
+
+```javascript Remove from Cart
+export const removeFromCart = (id) => (dispatch, getState) => {
+  dispatch({
+    type: CART_REMOVE_ITEM,
+    payload: id,
+  })
+
+  localStorage.setItem('cartItems', JSON.stringify(getState().cart.cartItems))
+}
+```
+
+</CodeGroup>
+
+### Cart Reducer
+
+The cart reducer handles state updates in `frontend/src/reducers/cartReducers.js:8`:
+
+```javascript
+export const cartReducer = (
+  state = { cartItems: [], shippingAddress: {} },
+  action
+) => {
+  switch (action.type) {
+    case CART_ADD_ITEM:
+      const item = action.payload;
+
+      const existItem = state.cartItems.find((x) => x.product === item.product);
+
+      if (existItem) {
+        return {
+          ...state,
+          cartItems: state.cartItems.map((x) =>
+            x.product === existItem.product ? item : x
+          ),
+        };
+      } else {
+        return {
+          ...state,
+          cartItems: [...state.cartItems, item],
+        };
+      }
+    case CART_REMOVE_ITEM:
+      return {
+        ...state,
+        cartItems: state.cartItems.filter((x) => x.product !== action.payload),
+      };
+    default:
+      return state;
+  }
+};
+```
+
+<Note>
+The reducer intelligently handles duplicate items by updating the quantity of existing items instead of adding duplicates.
+</Note>
+
+## Cart Screen Component
+
+The cart is displayed through the CartScreen component at `frontend/src/screens/CartScreen.js:8`:
+
+### Key Functionality
+
+<AccordionGroup>
+
+<Accordion title="Adding Items">
+Items are added to the cart by dispatching the `addToCart` action with product ID and quantity:
+
+```javascript
+useEffect(() => {
+  if (productId) {
+    dispatch(addToCart(productId, qty))
+  }
+}, [dispatch, productId, qty])
+```
+</Accordion>
+
+<Accordion title="Quantity Updates">
+Users can update quantities using a dropdown selector:
+
+```javascript
+<Form.Control
+  as='select'
+  value={item.qty}
+  onChange={(e) =>
+    dispatch(
+      addToCart(item.product, Number(e.target.value))
+    )
+  }
+>
+  {[...Array(item.countInStock).keys()].map((x) => (
+    <option key={x + 1} value={x + 1}>
+      {x + 1}
+    </option>
+  ))}
+</Form.Control>
+```
+</Accordion>
+
+<Accordion title="Subtotal Calculation">
+The cart automatically calculates the subtotal:
+
+```javascript
+<h2>
+  Subtotal ({cartItems.reduce((acc, item) => acc + item.qty, 0)})
+  items
+</h2>
+₹{cartItems
+  .reduce((acc, item) => acc + item.qty * item.price, 0)
+  .toFixed(2)}
+```
+</Accordion>
+
+</AccordionGroup>
+
+## Checkout Flow
+
+When users proceed to checkout, they are redirected to the login page if not authenticated:
+
+```javascript
+const checkoutHandler = () => {
+  history.push('/login?redirect=shipping')
+}
+```
+
+<Warning>
+Users must be authenticated to proceed with checkout. Anonymous cart sessions are preserved and available after login.
+</Warning>
+
+## Additional Cart Features
+
+### Shipping Address
+
+The cart also manages shipping address information:
+
+```javascript
+export const saveShippingAddress = (data) => (dispatch) => {
+  dispatch({
+    type: CART_SAVE_SHIPPING_ADDRESS,
+    payload: data,
+  })
+
+  localStorage.setItem('shippingAddress', JSON.stringify(data))
+}
+```
+
+### Payment Method
+
+Payment method selection is stored in the cart state:
+
+```javascript
+export const savePaymentMethod = (data) => (dispatch) => {
+  dispatch({
+    type: CART_SAVE_PAYMENT_METHOD,
+    payload: data,
+  })
+
+  localStorage.setItem('paymentMethod', JSON.stringify(data))
+}
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+
+<Card title="State Management" icon="database">
+All cart data is synchronized with localStorage to persist across browser sessions
+</Card>
+
+<Card title="Stock Validation" icon="check-circle">
+Quantity selectors are limited by available stock to prevent overselling
+</Card>
+
+<Card title="Real-time Updates" icon="bolt">
+Cart totals and item counts update immediately when quantities change
+</Card>
+
+<Card title="Error Handling" icon="shield">
+Empty cart states are handled gracefully with user-friendly messages
+</Card>
+
+</CardGroup>

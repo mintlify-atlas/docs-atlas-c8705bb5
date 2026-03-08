@@ -1,0 +1,378 @@
+---
+title: "Product Reviews"
+description: "Learn how customers can submit product reviews and ratings in G-Shop to share their shopping experiences."
+---
+
+## Overview
+
+G-Shop's product review system allows authenticated users to rate products and share their experiences. Reviews include both a star rating (1-5) and written comments, helping other customers make informed purchasing decisions.
+
+## Review Submission
+
+### Create Product Review Action
+
+Product reviews are submitted through the `createProductReview` action in `frontend/src/actions/productActions.js:170`:
+
+```javascript
+export const createProductReview =
+  (productId, review) => async (dispatch, getState) => {
+    try {
+      dispatch({
+        type: PRODUCT_CREATE_REVIEW_REQUEST,
+      });
+
+      const {
+        userLogin: { userInfo },
+      } = getState();
+
+      const config = {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${userInfo.token}`,
+        },
+      };
+
+      await apiClient.post(`/api/products/${productId}/reviews`, review, config);
+
+      dispatch({
+        type: PRODUCT_CREATE_REVIEW_SUCCESS,
+      });
+    } catch (error) {
+      dispatch({
+        type: PRODUCT_CREATE_REVIEW_FAIL,
+        payload:
+          error.response && error.response.data.message
+            ? error.response.data.message
+            : error.message,
+      });
+    }
+  };
+```
+
+<Warning>
+Users must be authenticated to submit product reviews. The JWT token is required in the Authorization header.
+</Warning>
+
+### Review Create Reducer
+
+The review submission state is managed in `frontend/src/reducers/productReducers.js:99`:
+
+```javascript
+export const productReviewCreateReducer = (state = {}, action) => {
+  switch (action.type) {
+    case PRODUCT_CREATE_REVIEW_REQUEST:
+      return { loading: true };
+    case PRODUCT_CREATE_REVIEW_SUCCESS:
+      return { loading: false, success: true };
+    case PRODUCT_CREATE_REVIEW_FAIL:
+      return { loading: false, error: action.payload };
+    case PRODUCT_CREATE_REVIEW_RESET:
+      return {};
+    default:
+      return state;
+  }
+};
+```
+
+## Review Interface
+
+### Product Screen Review Section
+
+The review interface is implemented in the ProductScreen component at `frontend/src/screens/ProductScreen.js:156`:
+
+<AccordionGroup>
+
+<Accordion title="Review Form Component">
+The review form includes rating selection and comment input:
+
+```javascript
+const [rating, setRating] = useState(0);
+const [comment, setComment] = useState("");
+
+const submitHandler = (e) => {
+  e.preventDefault();
+  dispatch(
+    createProductReview(match.params.id, {
+      rating,
+      comment,
+    })
+  );
+};
+```
+</Accordion>
+
+<Accordion title="Rating Selector">
+Users select a rating from 1-5 stars:
+
+```javascript
+<Form.Group className="py-3" controlId="rating">
+  <Form.Label>Rating</Form.Label>
+  <Form.Control
+    as="select"
+    value={rating}
+    onChange={(e) => setRating(e.target.value)}
+  >
+    <option value="">Select...</option>
+    <option value="1">1 - Poor</option>
+    <option value="2">2 - Fair</option>
+    <option value="3">3 - Good</option>
+    <option value="4">4 - Very Good</option>
+    <option value="5">5 - Excellent</option>
+  </Form.Control>
+</Form.Group>
+```
+
+<Tip>
+The rating scale provides clear descriptions to help users choose the appropriate rating.
+</Tip>
+</Accordion>
+
+<Accordion title="Comment Input">
+Users can write detailed review comments:
+
+```javascript
+<Form.Group className="my-3" controlId="comment">
+  <Form.Label>Comment</Form.Label>
+  <Form.Control
+    as="textarea"
+    row="3"
+    value={comment}
+    onChange={(e) => setComment(e.target.value)}
+  ></Form.Control>
+</Form.Group>
+```
+</Accordion>
+
+<Accordion title="Submit Handler">
+Review submission includes form reset on success:
+
+```javascript
+useEffect(() => {
+  if (successProductReview) {
+    alert("Review Submitted!");
+    setRating(0);
+    setComment("");
+    dispatch({ type: PRODUCT_CREATE_REVIEW_RESET });
+  }
+  dispatch(listProductDetails(match.params.id));
+}, [dispatch, match, successProductReview]);
+```
+</Accordion>
+
+</AccordionGroup>
+
+## Review Display
+
+### Existing Reviews Section
+
+Product reviews are displayed in the ProductScreen at `frontend/src/screens/ProductScreen.js:156`:
+
+```javascript
+<Row>
+  <Col md={6}>
+    <h2 className="my-3">Reviews</h2>
+    {product?.reviews?.length === 0 && <Message>No Reviews</Message>}
+    <ListGroup variant="flush">
+      {product?.reviews?.map((review) => (
+        <ListGroup.Item key={review._id}>
+          <strong>{review.name}</strong>
+          <Rating value={review.rating} text={review.comment} />
+          <p>{review.createdAt.substring(0, 10)}</p>
+          <p>{review.comment}</p>
+        </ListGroup.Item>
+      ))}
+    </ListGroup>
+  </Col>
+</Row>
+```
+
+<Note>
+Reviews display the reviewer's name, rating, date, and comment. Empty review states are handled with a friendly message.
+</Note>
+
+## Product Rating Summary
+
+### Rating Display
+
+Product listings show aggregate ratings using the Rating component:
+
+```javascript
+<Rating
+  value={product.rating}
+  text={`${product.numReviews} reviews`}
+/>
+```
+
+This appears on both:
+- Product cards in the catalog (`frontend/src/screens/ProductScreen.js:86`)
+- Individual product detail pages
+
+## Authentication Requirements
+
+### Login Check
+
+Users must be logged in to submit reviews:
+
+```javascript
+{userInfo ? (
+  <Form onSubmit={submitHandler}>
+    {/* Review form fields */}
+  </Form>
+) : (
+  <Message>
+    Please <Link to="/login">sign in</Link> to write a review
+  </Message>
+)}
+```
+
+<Warning>
+Anonymous users are prompted to sign in before they can submit reviews. This ensures accountability and prevents spam.
+</Warning>
+
+## Review Data Structure
+
+Reviews submitted to the API include:
+
+<ResponseField name="rating" type="number" required>
+  Star rating from 1-5
+</ResponseField>
+
+<ResponseField name="comment" type="string" required>
+  Written review text
+</ResponseField>
+
+Reviews stored in the database also include:
+
+<ResponseField name="_id" type="string">
+  Unique review identifier
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Name of the reviewer (from user profile)
+</ResponseField>
+
+<ResponseField name="user" type="string">
+  User ID of the reviewer
+</ResponseField>
+
+<ResponseField name="createdAt" type="datetime">
+  Timestamp when review was submitted
+</ResponseField>
+
+## Review Workflow
+
+<Steps>
+  <Step title="Product Discovery">
+    Customer browses products and selects one to review
+  </Step>
+  
+  <Step title="Authentication Check">
+    System verifies user is logged in before showing review form
+  </Step>
+  
+  <Step title="Rating Selection">
+    User selects a rating from 1-5 stars
+  </Step>
+  
+  <Step title="Comment Writing">
+    User writes detailed feedback about the product
+  </Step>
+  
+  <Step title="Submission">
+    Review is submitted to the API with authentication
+  </Step>
+  
+  <Step title="Confirmation">
+    User receives confirmation and form is reset
+  </Step>
+  
+  <Step title="Display">
+    Review appears in the product's review list
+  </Step>
+</Steps>
+
+## Review Features
+
+<CardGroup cols={2}>
+
+<Card title="Star Ratings" icon="star">
+Five-point rating scale with descriptive labels
+</Card>
+
+<Card title="Written Reviews" icon="message">
+Text area for detailed customer feedback
+</Card>
+
+<Card title="Review History" icon="clock-rotate-left">
+Display all reviews with timestamps
+</Card>
+
+<Card title="Authentication" icon="user-lock">
+Secure review submission for logged-in users only
+</Card>
+
+</CardGroup>
+
+## Rating System
+
+The review system calculates and displays:
+
+- **Average Rating**: Aggregate star rating across all reviews
+- **Review Count**: Total number of reviews submitted
+- **Individual Ratings**: Each review's specific rating
+
+## Error Handling
+
+The review system handles common error scenarios:
+
+```javascript
+{errorProductReview && (
+  <Message variant="danger">{errorProductReview}</Message>
+)}
+```
+
+Common errors include:
+- Duplicate review submissions (one review per user per product)
+- Invalid rating values
+- Missing required fields
+- Authentication failures
+- Network errors
+
+## Best Practices
+
+### For Users
+
+- Provide honest and detailed feedback
+- Rate products based on actual experience
+- Include specific details about product quality
+- Submit reviews after sufficient product use
+
+### For Developers
+
+- Always validate user authentication before accepting reviews
+- Implement rate limiting to prevent spam
+- Sanitize review text to prevent XSS attacks
+- Display loading states during submission
+- Clear form after successful submission
+- Show confirmation messages to users
+- Handle errors gracefully with user-friendly messages
+
+## Review Guidelines
+
+<Info>
+Reviews help other customers make informed decisions. Encourage detailed, honest feedback that focuses on:
+- Product quality and features
+- Value for money
+- Shipping and packaging experience
+- Comparison with expectations
+- Recommended use cases
+</Info>
+
+## Integration with Product Details
+
+Reviews integrate seamlessly with product information:
+
+1. **Product Listing**: Shows average rating and review count
+2. **Product Detail**: Displays full review section with all submissions
+3. **Search**: Products with higher ratings may receive better visibility
+4. **Analytics**: Review data helps identify popular and problematic products

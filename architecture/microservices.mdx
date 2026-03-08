@@ -1,0 +1,403 @@
+---
+title: 'Microservices Architecture'
+description: 'Deep dive into the three backend microservices powering G-Shop'
+---
+
+## Microservices Overview
+
+G-Shop's backend is decomposed into three independent microservices, each responsible for a specific business domain. This architecture enables independent deployment, scaling, and maintenance of each service.
+
+<CardGroup cols={3}>
+  <Card title="User Service" icon="user">
+    Authentication & user management
+  </Card>
+  <Card title="Product Service" icon="box">
+    Product catalog & reviews
+  </Card>
+  <Card title="Order Service" icon="shopping-cart">
+    Order processing & payment
+  </Card>
+</CardGroup>
+
+## Service Architecture Pattern
+
+Each microservice follows the same architectural pattern:
+
+```
+service-name/
+├── index.js              # Express app & server setup
+├── config/
+│   └── db.js            # MongoDB connection
+├── models/              # Mongoose schemas
+├── controllers/         # Business logic handlers
+├── routes/              # Express route definitions
+├── middleware/          # Auth & error handling
+└── package.json         # Dependencies
+```
+
+## User Service
+
+**Port**: 5000  
+**Base Path**: `/api/users`  
+**Location**: `~/workspace/source/backend/user-service/`
+
+### Responsibilities
+
+- User registration and authentication
+- JWT token generation and validation
+- User profile management
+- Admin user operations (CRUD)
+
+### Key Files
+
+#### `index.js`
+Main entry point that configures the Express application:
+
+```javascript
+import express from "express";
+import dotenv from "dotenv";
+import connectDB from "./config/db.js";
+import userRoutes from "./routes/userRoutes.js";
+import cors from 'cors';
+
+const app = express();
+dotenv.config();
+const PORT = process.env.PORT || 3000;
+connectDB();
+
+app.use(cors({ origin: '*', credentials: true }));
+app.use(express.json());
+app.use("/api/users", userRoutes);
+```
+
+**Reference**: `~/workspace/source/backend/user-service/index.js:1`
+
+#### User Model
+Located at `~/workspace/source/backend/user-service/modals/userModel.js:1`
+
+Key features:
+- Password hashing with bcryptjs (pre-save hook)
+- Password comparison method for authentication
+- Timestamps for created/updated tracking
+
+```javascript
+const userSchema = mongoose.Schema({
+  name: { type: String, required: true },
+  email: { type: String, required: true, unique: true },
+  password: { type: String, required: true },
+  isAdmin: { type: Boolean, required: true, default: false }
+}, { timestamps: true });
+```
+
+### API Endpoints
+
+| Method | Endpoint | Description | Auth Required |
+|--------|----------|-------------|---------------|
+| POST | `/api/users/login` | Authenticate user & get token | No |
+| POST | `/api/users` | Register new user | No |
+| GET | `/api/users/profile` | Get user profile | Yes |
+| PUT | `/api/users/profile` | Update user profile | Yes |
+| GET | `/api/users` | Get all users (admin) | Yes (Admin) |
+| DELETE | `/api/users/:id` | Delete user (admin) | Yes (Admin) |
+| GET | `/api/users/:id` | Get user by ID (admin) | Yes (Admin) |
+| PUT | `/api/users/:id` | Update user (admin) | Yes (Admin) |
+
+### Dependencies
+
+```json
+{
+  "express": "^4.21.0",
+  "mongoose": "^8.7.0",
+  "jsonwebtoken": "^9.0.2",
+  "bcryptjs": "^3.0.2",
+  "cors": "^2.8.5",
+  "dotenv": "^16.4.5",
+  "morgan": "^1.10.0"
+}
+```
+
+## Product Service
+
+**Port**: 5001  
+**Base Path**: `/api/products`  
+**Location**: `~/workspace/source/backend/product-service/`
+
+### Responsibilities
+
+- Product catalog management (CRUD)
+- Product search and pagination
+- Product reviews and ratings
+- Image upload handling
+- Top-rated products
+
+### Key Files
+
+#### `index.js`
+Configures Express with product and upload routes:
+
+```javascript
+import express from "express";
+import productRoutes from "./routes/productRoutes.js";
+import uploadRoutes from "./routes/uploadRoutes.js";
+
+app.use("/api/products", productRoutes);
+app.use("/api/upload", uploadRoutes);
+app.use("/uploads", express.static(path.join(__dirname, "/uploads")));
+```
+
+**Reference**: `~/workspace/source/backend/product-service/index.js:1`
+
+#### Product Model
+Located at `~/workspace/source/backend/product-service/models/productModel.js:1`
+
+Features nested review schema and product schema:
+
+```javascript
+const reviewSchema = mongoose.Schema({
+  name: { type: String, required: true },
+  rating: { type: Number, required: true },
+  comment: { type: String, required: true },
+  user: { type: mongoose.Schema.Types.ObjectId, ref: "User" }
+}, { timestamps: true });
+
+const productSchema = mongoose.Schema({
+  user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  name: { type: String, required: true },
+  image: { type: String, required: true },
+  brand: { type: String, required: true },
+  category: { type: String, required: true },
+  description: { type: String, required: true },
+  reviews: [reviewSchema],
+  rating: { type: Number, default: 0 },
+  numReviews: { type: Number, default: 0 },
+  price: { type: Number, default: 0 },
+  countInStock: { type: Number, default: 0 }
+}, { timestamps: true });
+```
+
+### API Endpoints
+
+| Method | Endpoint | Description | Auth Required |
+|--------|----------|-------------|---------------|
+| GET | `/api/products` | Get all products (paginated) | No |
+| GET | `/api/products/top` | Get top-rated products | No |
+| GET | `/api/products/:id` | Get single product by ID | No |
+| POST | `/api/products` | Create product (admin) | Yes (Admin) |
+| PUT | `/api/products/:id` | Update product (admin) | Yes (Admin) |
+| DELETE | `/api/products/:id` | Delete product (admin) | Yes (Admin) |
+| POST | `/api/products/:id/reviews` | Create product review | Yes |
+| POST | `/api/upload` | Upload product image | Yes (Admin) |
+
+### Special Features
+
+- **Pagination**: Query params `?pageNumber=1&keyword=search`
+- **Image Uploads**: Multer middleware for file handling
+- **Static Files**: Serves uploaded images from `/uploads` directory
+
+## Order Service
+
+**Port**: 5003  
+**Base Path**: `/api/orders`  
+**Location**: `~/workspace/source/backend/order-service/`
+
+### Responsibilities
+
+- Order creation and management
+- Payment processing integration
+- Order status tracking (paid, delivered)
+- User order history
+- Admin order management
+
+### Key Files
+
+#### `index.js`
+Minimal Express setup focused on order routes:
+
+```javascript
+import express from "express";
+import orderRoutes from "./routes/orderRoutes.js";
+
+app.use("/api/orders", orderRoutes);
+```
+
+**Reference**: `~/workspace/source/backend/order-service/index.js:1`
+
+#### Order Model
+Located at `~/workspace/source/backend/order-service/models/orderModel.js:1`
+
+Comprehensive order schema with nested structures:
+
+```javascript
+const orderSchema = mongoose.Schema({
+  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  orderItems: [{
+    name: String,
+    qty: Number,
+    image: String,
+    price: Number,
+    product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' }
+  }],
+  shippingAddress: {
+    address: String,
+    city: String,
+    postalCode: String,
+    country: String
+  },
+  paymentMethod: String,
+  paymentResult: {
+    id: String,
+    status: String,
+    update_time: String,
+    email_address: String
+  },
+  taxPrice: { type: Number, default: 0.0 },
+  shippingPrice: { type: Number, default: 0.0 },
+  totalPrice: { type: Number, default: 0.0 },
+  isPaid: { type: Boolean, default: false },
+  paidAt: Date,
+  isDelivered: { type: Boolean, default: false },
+  deliveredAt: Date
+}, { timestamps: true });
+```
+
+### API Endpoints
+
+| Method | Endpoint | Description | Auth Required |
+|--------|----------|-------------|---------------|
+| POST | `/api/orders` | Create new order | Yes |
+| GET | `/api/orders/:id` | Get order by ID | Yes |
+| PUT | `/api/orders/:id/pay` | Update order to paid | Yes |
+| PUT | `/api/orders/:id/deliver` | Update order to delivered | Yes (Admin) |
+| GET | `/api/orders/myorders` | Get logged-in user orders | Yes |
+| GET | `/api/orders` | Get all orders (admin) | Yes (Admin) |
+
+## NGINX API Gateway
+
+**Location**: `~/workspace/source/backend/nginx/nginx.conf:1`
+
+NGINX acts as a reverse proxy and API gateway, routing requests to the appropriate microservice:
+
+```nginx
+upstream user_service {
+    server user-service:5000;
+}
+
+upstream product_service {
+    server product-service:5001;
+}
+
+upstream order_service {
+    server order-service:5003;
+}
+
+server {
+    listen 80;
+    
+    location /api/users/ {
+        proxy_pass http://user_service;
+    }
+    
+    location /api/products/ {
+        proxy_pass http://product_service;
+    }
+    
+    location /api/orders/ {
+        proxy_pass http://order_service;
+    }
+}
+```
+
+### Benefits
+
+<CardGroup cols={2}>
+  <Card title="Single Entry Point" icon="door-open">
+    Clients interact with one endpoint, complexity hidden
+  </Card>
+  <Card title="Load Balancing" icon="scale-balanced">
+    Can distribute traffic across multiple service instances
+  </Card>
+  <Card title="SSL Termination" icon="lock">
+    Centralized HTTPS handling at gateway level
+  </Card>
+  <Card title="Static Files" icon="file">
+    Serves React production build efficiently
+  </Card>
+</CardGroup>
+
+## Shared Middleware
+
+All three services implement identical middleware patterns:
+
+### Authentication Middleware
+Located in each service's `middleware/authMiddleware.js`
+
+- Validates JWT tokens from Authorization header
+- Decodes token to extract user information
+- Attaches user object to request for controllers
+- Returns 401 for invalid/missing tokens
+
+### Error Handling Middleware
+Located in each service's `middleware/errorMiddleware.js`
+
+- **notFound**: Catches 404 errors for undefined routes
+- **errorHandler**: Global error handler with stack traces in development
+
+## Service Independence
+
+Each microservice is designed to be independently:
+
+<CardGroup cols={2}>
+  <Card title="Deployable" icon="rocket">
+    Can be deployed without affecting other services
+  </Card>
+  <Card title="Scalable" icon="arrows-up-down">
+    Scale specific services based on demand
+  </Card>
+  <Card title="Maintainable" icon="wrench">
+    Update dependencies and code in isolation
+  </Card>
+  <Card title="Testable" icon="vial">
+    Test business logic without external dependencies
+  </Card>
+</CardGroup>
+
+## Database Connections
+
+Each service maintains its own MongoDB connection:
+
+```javascript
+// config/db.js (same pattern in all services)
+import mongoose from 'mongoose';
+
+const connectDB = async () => {
+  try {
+    const conn = await mongoose.connect(process.env.MONGO_URI, {
+      useUnifiedTopology: true,
+      useNewUrlParser: true
+    });
+    console.log(`MongoDB Connected: ${conn.connection.host}`);
+  } catch (error) {
+    console.error(`Error: ${error.message}`);
+    process.exit(1);
+  }
+};
+```
+
+All services connect to the same MongoDB database but manage different collections.
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Frontend Architecture" icon="react" href="/architecture/frontend">
+    See how React consumes these APIs
+  </Card>
+  <Card title="Database Schema" icon="database" href="/architecture/database">
+    Explore MongoDB data models in detail
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/introduction">
+    Complete API endpoint documentation
+  </Card>
+  <Card title="Deployment Guide" icon="server" href="/deployment/docker">
+    Learn how to deploy microservices
+  </Card>
+</CardGroup>

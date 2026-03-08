@@ -1,0 +1,368 @@
+---
+title: Managing Orders
+description: Complete guide to viewing, tracking, and managing customer orders in G-Shop
+---
+
+This guide covers order management in G-Shop, including viewing order details, tracking payment and delivery status, and marking orders as delivered.
+
+## Accessing Order Management
+
+The Order List provides a centralized view of all customer orders in your store.
+
+<Steps>
+  <Step title="Sign In as Admin">
+    Log in with an administrator account
+  </Step>
+  
+  <Step title="Navigate to Order List">
+    Access the Order List from the admin dashboard menu
+  </Step>
+  
+  <Step title="View All Orders">
+    You'll see a comprehensive table of all orders placed on your store
+  </Step>
+</Steps>
+
+<Warning>
+Order management is restricted to admin users only. Non-admin users attempting to access the Order List will be redirected to the login page.
+</Warning>
+
+## Order List Overview
+
+The Order List displays all orders in a table format with the following columns:
+
+### Table Columns
+
+- **ID**: Unique order identifier
+- **USER**: Customer name who placed the order
+- **DATE**: Order creation date (YYYY-MM-DD format)
+- **TOTAL**: Total order amount in ₹ (includes items, shipping, and tax)
+- **PAID**: Payment status indicator
+  - Shows payment date if paid
+  - Red ✗ icon if not yet paid
+- **DELIVERED**: Delivery status indicator
+  - Shows delivery date if delivered
+  - Red ✗ icon if not yet delivered
+- **Actions**: Details button to view complete order information
+
+### Status Indicators
+
+The order list uses color-coded icons for quick status identification:
+
+- **Payment Status**:
+  - Date displayed: Order has been paid (shows payment date)
+  - Red ✗: Order is not yet paid
+
+- **Delivery Status**:
+  - Date displayed: Order has been delivered (shows delivery date)
+  - Red ✗: Order is not yet delivered
+
+<Note>
+Orders are listed with the most recent at the top, making it easy to process new orders first.
+</Note>
+
+## Viewing Order Details
+
+Click the "Details" button for any order to see comprehensive information:
+
+### Order Information Page
+
+The order details page includes:
+
+#### Order Header
+- **Order ID**: Unique identifier for the order
+- Displayed prominently at the top of the page
+
+#### Shipping Information
+- **Customer Name**: Who placed the order
+- **Email Address**: Clickable mailto link to contact customer
+- **Shipping Address**: Complete delivery address
+  - Street address
+  - City
+  - Postal code
+  - Country
+- **Delivery Status**: Color-coded message
+  - Green "Delivered on [date]" if delivered
+  - Red "Not Delivered" if pending
+
+#### Payment Information
+- **Payment Method**: How the customer chose to pay (e.g., "PayPal")
+- **Payment Status**: Color-coded message
+  - Green "Paid on [date]" if payment received
+  - Red "Not Paid" if payment pending
+
+#### Order Items
+Complete list of all products in the order:
+- Product images
+- Product names (clickable links to product pages)
+- Quantity × Price = Subtotal for each item
+
+#### Order Summary
+Financial breakdown of the order:
+- **Items**: Subtotal of all products
+- **Shipping**: Shipping charge (₹100 for orders under ₹100, ₹0 for orders over ₹100)
+- **Tax**: Tax amount (15% of items subtotal)
+- **Total**: Final order total
+
+<Note>
+The order summary provides a complete financial breakdown, making it easy to verify order totals and explain charges to customers.
+</Note>
+
+## Processing Orders
+
+### Order Fulfillment Workflow
+
+Follow this workflow for efficient order processing:
+
+<Steps>
+  <Step title="Review New Orders">
+    - Check the Order List regularly for new orders
+    - New orders appear at the top of the list
+    - Look for unpaid orders (red ✗ in PAID column)
+  </Step>
+  
+  <Step title="Verify Payment">
+    - Click "Details" to view the order
+    - Check payment status in the Payment Information section
+    - Wait for payment confirmation before shipping
+  </Step>
+  
+  <Step title="Prepare Shipment">
+    - Gather products listed in the Order Items section
+    - Package items securely
+    - Print shipping label with address from Shipping Information
+  </Step>
+  
+  <Step title="Ship Order">
+    - Send the package to the customer
+    - Note the shipping date and tracking number (if applicable)
+  </Step>
+  
+  <Step title="Mark as Delivered">
+    - Return to the order details page
+    - Click "Mark As Delivered" button (see below for details)
+  </Step>
+</Steps>
+
+### Marking Orders as Delivered
+
+Once you've shipped an order, mark it as delivered in the system:
+
+<Steps>
+  <Step title="Access Order Details">
+    Navigate to the specific order's details page
+  </Step>
+  
+  <Step title="Verify Requirements">
+    The "Mark As Delivered" button only appears when:
+    - You're logged in as an admin
+    - The order has been paid
+    - The order has NOT been marked as delivered yet
+  </Step>
+  
+  <Step title="Click Mark As Delivered">
+    Click the "Mark As Delivered" button in the Order Summary section
+  </Step>
+  
+  <Step title="Confirm Update">
+    The page refreshes and the delivery status updates to show:
+    - Green "Delivered on [today's date]" message
+    - The "Mark As Delivered" button disappears
+  </Step>
+</Steps>
+
+<Warning>
+You can only mark orders as delivered if they have been paid. Unpaid orders will not show the "Mark As Delivered" button.
+</Warning>
+
+### Delivery Status Rules
+
+The "Mark As Delivered" button visibility depends on:
+
+1. **Admin Status**: Only admins can mark orders as delivered
+2. **Payment Status**: Order must be paid (`isPaid = true`)
+3. **Delivery Status**: Order must not already be delivered (`isDelivered = false`)
+
+<Note>
+These safeguards prevent accidental delivery marking and ensure proper order flow (payment before delivery).
+</Note>
+
+## Customer Communication
+
+Use the order details page to communicate with customers:
+
+### Email Contact
+
+- **Email Link**: Click the customer's email address in the Shipping section
+- Opens your default email client with the customer's address
+- Use this to:
+  - Confirm order receipt
+  - Request payment if delayed
+  - Provide shipping updates
+  - Resolve order issues
+
+### Information to Share with Customers
+
+When contacting customers, you have access to:
+- Complete order details and items
+- Order ID for reference
+- Payment and delivery status
+- Shipping address for verification
+
+## Order Management Best Practices
+
+### Daily Operations
+
+<Steps>
+  <Step title="Morning Review">
+    - Check Order List first thing each day
+    - Identify new orders (recent dates, unpaid status)
+    - Review pending deliveries
+  </Step>
+  
+  <Step title="Payment Verification">
+    - Monitor payment status throughout the day
+    - Follow up on unpaid orders older than 24-48 hours
+    - Verify payment before fulfilling orders
+  </Step>
+  
+  <Step title="Shipping Preparation">
+    - Process paid orders promptly
+    - Batch similar orders for efficiency
+    - Double-check shipping addresses
+  </Step>
+  
+  <Step title="Status Updates">
+    - Mark orders as delivered on the same day they ship
+    - Update status before end of business day
+    - Keep delivery status current
+  </Step>
+</Steps>
+
+### Order Priority
+
+Process orders in this priority:
+
+1. **Paid, Not Delivered**: Highest priority - ship immediately
+2. **Not Paid, Recent**: Follow up with customer about payment
+3. **Delivered**: Archive or review for patterns
+4. **Not Paid, Old**: Consider cancellation or final follow-up
+
+### Inventory Coordination
+
+When processing orders:
+- Check product stock levels in Product List
+- Verify items are available before marking as shipped
+- Update product counts if selling inventory not tracked in system
+- Note low stock items for reordering
+
+## Troubleshooting Common Issues
+
+### Payment Issues
+
+**Order Shows Unpaid**
+- Verify payment processor status (e.g., PayPal)
+- Check for payment confirmation emails
+- Contact customer if payment was expected
+- Allow 24-48 hours for payment processing
+
+**Cannot Mark as Delivered**
+- Verify order is paid (check payment status shows green)
+- Confirm you're logged in as admin
+- Check that order isn't already marked as delivered
+- Refresh page if button doesn't appear
+
+### Delivery Issues
+
+**Wrong Delivery Status**
+- Cannot reverse delivery marking once set
+- Contact technical support if incorrectly marked
+- Use customer communication to resolve confusion
+
+**Customer Hasn't Received Order**
+- Check delivery status in order details
+- Verify shipping address with customer
+- Provide tracking information if available
+- Consider offering replacement or refund
+
+### Access Issues
+
+**Cannot View Orders**
+- Confirm you're logged in as admin user
+- Check your admin privileges
+- Try logging out and back in
+- Contact system administrator
+
+**Order Details Not Loading**
+- Check internet connection
+- Verify order ID is valid
+- Refresh the page
+- Clear browser cache
+
+<Warning>
+If order details show loading spinner indefinitely, there may be a network issue or invalid order ID. Check the URL and try again.
+</Warning>
+
+## Understanding Order Calculations
+
+G-Shop automatically calculates order totals using these rules:
+
+### Price Components
+
+**Items Subtotal**
+- Sum of (quantity × price) for all products in the order
+
+**Shipping Cost**
+- ₹100 if items subtotal is less than ₹100
+- ₹0 (free shipping) if items subtotal is ₹100 or more
+
+**Tax**
+- 15% of the items subtotal
+- Calculated as: items subtotal × 0.15
+
+**Total Price**
+- Items subtotal + Shipping cost + Tax
+
+### Example Calculation
+
+For an order with ₹150 in items:
+- Items: ₹150.00
+- Shipping: ₹0.00 (free - over ₹100)
+- Tax: ₹22.50 (15% of ₹150)
+- **Total: ₹172.50**
+
+For an order with ₹75 in items:
+- Items: ₹75.00
+- Shipping: ₹100.00 (under ₹100 threshold)
+- Tax: ₹11.25 (15% of ₹75)
+- **Total: ₹186.25**
+
+<Note>
+These calculations are performed automatically by the system. You don't need to calculate manually, but understanding them helps explain charges to customers.
+</Note>
+
+## Reporting and Analytics
+
+While viewing the Order List:
+
+### Manual Analysis
+
+Extract insights by reviewing the table:
+- Total revenue (sum of TOTAL column)
+- Payment success rate (paid vs. unpaid orders)
+- Delivery completion rate (delivered vs. pending)
+- Customer ordering patterns (USER column frequency)
+- Peak ordering periods (DATE column analysis)
+
+### Data Export
+
+Currently, order data is displayed in the browser:
+- Use browser tools to save or print the Order List
+- Click into individual orders for detailed information
+- Take screenshots for record-keeping if needed
+
+## Next Steps
+
+- [Managing Products](/user-guide/managing-products) - Update product inventory based on orders
+- [Managing Users](/user-guide/managing-users) - View customer details and order history
+- [Admin Dashboard](/user-guide/admin-dashboard) - Overview of all admin features

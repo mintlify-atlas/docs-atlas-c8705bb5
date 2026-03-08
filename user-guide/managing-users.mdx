@@ -1,0 +1,495 @@
+---
+title: Managing Users
+description: Learn how to view and manage user accounts, permissions, and customer information in G-Shop
+---
+
+This guide covers user account management in G-Shop, including viewing customer information, editing user details, managing admin privileges, and handling user accounts.
+
+## Accessing User Management
+
+The User List provides a centralized interface for managing all registered users on your G-Shop platform.
+
+<Steps>
+  <Step title="Sign In as Admin">
+    Log in with an administrator account
+  </Step>
+  
+  <Step title="Navigate to User List">
+    Access the User List from the admin dashboard menu
+  </Step>
+  
+  <Step title="View All Users">
+    You'll see a table displaying all registered users and their information
+  </Step>
+</Steps>
+
+<Warning>
+User management is restricted to admin users only. Non-admin users attempting to access the User List will be redirected to the login page.
+</Warning>
+
+## User List Overview
+
+The User List displays all registered users in a comprehensive table format:
+
+### Table Columns
+
+- **ID**: Unique user identifier
+- **NAME**: User's full name
+- **EMAIL**: User's email address (clickable mailto link)
+- **ADMIN**: Admin status indicator
+  - Green ✓: User has admin privileges
+  - Red ✗: Regular customer account
+- **Actions**: Edit and delete buttons for each user
+
+### Visual Indicators
+
+The user list uses icons to quickly identify user types:
+
+- **Green Checkmark (✓)**: Administrator user
+- **Red X (✗)**: Regular customer (non-admin)
+
+<Note>
+Email addresses in the table are clickable links that open your default email client, making it easy to contact users directly.
+</Note>
+
+## Viewing User Information
+
+The User List table provides an at-a-glance view of all users:
+
+### User Details Displayed
+
+For each user, you can see:
+- **User ID**: Unique identifier for database reference
+- **Name**: How the user is identified in the system
+- **Email**: Contact information and login credential
+- **Admin Status**: Whether the user has administrative privileges
+
+### Contacting Users
+
+To email a user:
+1. Click on their email address in the EMAIL column
+2. Your default email client opens with their address pre-filled
+3. Compose your message
+
+Use email to:
+- Answer customer questions
+- Resolve account issues
+- Send order updates
+- Provide customer support
+
+## Editing User Accounts
+
+Modify user information and permissions through the User Edit form:
+
+### Accessing the User Editor
+
+<Steps>
+  <Step title="Locate User">
+    Find the user you want to edit in the User List table
+  </Step>
+  
+  <Step title="Click Edit">
+    Click the edit icon (pencil button) in the Actions column
+  </Step>
+  
+  <Step title="Edit Form Opens">
+    You'll be taken to the User Edit page with a form containing current user data
+  </Step>
+</Steps>
+
+### User Edit Form Fields
+
+The edit form includes three fields you can modify:
+
+#### Name
+- User's full name as displayed throughout the system
+- Used in order details and customer communications
+- Update if user requests a name change
+
+#### Email Address
+- User's email for login and communications
+- Must be a valid email format
+- Update if user changes their email address
+
+<Warning>
+Changing a user's email address will affect their login credentials. Make sure to inform the user of the change.
+</Warning>
+
+#### Admin Status (Is Admin)
+- Checkbox to grant or revoke admin privileges
+- **Checked**: User has admin access to all admin features
+- **Unchecked**: User is a regular customer
+
+<Note>
+Admin users can access Product Management, Order Management, and User Management. Grant this privilege carefully and only to trusted team members.
+</Note>
+
+### Saving Changes
+
+After updating user information:
+
+<Steps>
+  <Step title="Review Changes">
+    Double-check all modified fields for accuracy
+  </Step>
+  
+  <Step title="Click Update">
+    Click the "Update" button at the bottom of the form
+  </Step>
+  
+  <Step title="Automatic Redirect">
+    You'll be redirected back to the User List upon successful update
+  </Step>
+  
+  <Step title="Verify Update">
+    Locate the user in the list to confirm the changes were applied
+  </Step>
+</Steps>
+
+### Canceling Changes
+
+To discard changes without saving:
+- Click the **"Go Back"** button at the top of the edit page
+- Returns you to the User List without modifying the user account
+
+## Managing Admin Privileges
+
+Admin status is a critical permission setting that requires careful management.
+
+### Granting Admin Access
+
+To make a user an administrator:
+
+<Steps>
+  <Step title="Edit User">
+    Navigate to the user's edit page
+  </Step>
+  
+  <Step title="Check Admin Box">
+    Check the "Is Admin" checkbox
+  </Step>
+  
+  <Step title="Save Changes">
+    Click "Update" to grant admin privileges
+  </Step>
+  
+  <Step title="Verify Status">
+    User now shows green ✓ in ADMIN column on User List
+  </Step>
+</Steps>
+
+### Revoking Admin Access
+
+To remove admin privileges from a user:
+
+<Steps>
+  <Step title="Edit User">
+    Navigate to the user's edit page
+  </Step>
+  
+  <Step title="Uncheck Admin Box">
+    Uncheck the "Is Admin" checkbox
+  </Step>
+  
+  <Step title="Save Changes">
+    Click "Update" to remove admin privileges
+  </Step>
+  
+  <Step title="Verify Status">
+    User now shows red ✗ in ADMIN column on User List
+  </Step>
+</Steps>
+
+<Warning>
+Admin users have full access to manage products, orders, and other users (including deleting accounts). Only grant admin status to trusted team members who need these capabilities.
+</Warning>
+
+### Admin Capabilities
+
+Users with admin privileges can:
+- View and manage all products (create, edit, delete)
+- View and manage all orders (view details, mark as delivered)
+- View and manage all users (edit, delete, grant/revoke admin)
+- Access all admin dashboard features
+
+Regular users (non-admin) can only:
+- Browse products
+- Place orders
+- Manage their own profile
+- View their own order history
+
+## Deleting User Accounts
+
+Remove user accounts when necessary:
+
+<Steps>
+  <Step title="Locate User">
+    Find the user you want to delete in the User List table
+  </Step>
+  
+  <Step title="Click Delete">
+    Click the trash icon (delete button) in the Actions column
+  </Step>
+  
+  <Step title="Confirm Deletion">
+    A confirmation dialog appears asking "Are you sure?"
+    - Click "OK" to permanently delete the user
+    - Click "Cancel" to keep the user account
+  </Step>
+  
+  <Step title="Automatic Removal">
+    Upon confirmation, the user is removed from the list immediately
+  </Step>
+</Steps>
+
+<Warning>
+Deleting a user account is permanent and cannot be undone. Consider the implications carefully before deleting:
+- User loses access to their account
+- Order history associated with the user may be affected
+- User must re-register to create a new account
+</Warning>
+
+### When to Delete vs. Modify
+
+Consider these guidelines:
+
+**Delete When:**
+- User requests account deletion (GDPR/privacy compliance)
+- Account is clearly spam or fraudulent
+- Account has been inactive for extended period (per your policy)
+- Duplicate accounts need consolidation
+
+**Modify Instead When:**
+- User needs email address updated
+- User needs admin privileges changed
+- User needs name corrected
+- User has order history you want to preserve
+
+## User Management Best Practices
+
+### Regular Maintenance
+
+<Steps>
+  <Step title="Review User List Periodically">
+    - Check for duplicate accounts
+    - Identify inactive users
+    - Monitor new registrations
+  </Step>
+  
+  <Step title="Verify Admin Accounts">
+    - Audit admin users regularly
+    - Remove admin access for departed team members
+    - Ensure only current staff have admin privileges
+  </Step>
+  
+  <Step title="Respond to User Requests">
+    - Process account modification requests promptly
+    - Update email addresses when users request changes
+    - Handle deletion requests according to privacy policies
+  </Step>
+</Steps>
+
+### Security Considerations
+
+<Steps>
+  <Step title="Limit Admin Access">
+    - Only grant admin privileges to essential personnel
+    - Review admin list monthly
+    - Remove admin access when employees leave
+  </Step>
+  
+  <Step title="Verify Identity">
+    - Confirm user identity before making sensitive changes
+    - Require proper authorization for privilege escalation
+    - Document admin privilege changes
+  </Step>
+  
+  <Step title="Protect User Data">
+    - Use email links instead of copying addresses
+    - Don't share user information unnecessarily
+    - Follow data protection regulations
+  </Step>
+</Steps>
+
+<Note>
+Admin access should be treated as a sensitive privilege. Maintain an audit trail of who has admin access and when privileges were granted or revoked.
+</Note>
+
+### Customer Service
+
+When managing users for customer support:
+
+**Email Communication**
+- Use the email links to contact users directly
+- Respond promptly to account-related requests
+- Confirm changes with users after making modifications
+
+**Account Updates**
+- Process email change requests carefully
+- Update names if users provide corrections
+- Verify user identity before making changes
+
+**Troubleshooting Access**
+- Check if user account exists in User List
+- Verify email address is correct
+- Confirm account hasn't been deleted
+
+## Common User Management Tasks
+
+### Onboarding New Admin Team Members
+
+<Steps>
+  <Step title="User Creates Account">
+    New team member registers as a regular customer
+  </Step>
+  
+  <Step title="Locate Account">
+    Find their account in the User List (search by name or email)
+  </Step>
+  
+  <Step title="Grant Admin Access">
+    Edit the user and check the "Is Admin" checkbox
+  </Step>
+  
+  <Step title="Verify and Notify">
+    Confirm the change and notify the new admin they can access admin features
+  </Step>
+  
+  <Step title="Provide Training">
+    Guide them through admin capabilities and best practices
+  </Step>
+</Steps>
+
+### Handling Email Change Requests
+
+<Steps>
+  <Step title="Verify User Identity">
+    Confirm the request is from the legitimate account holder
+  </Step>
+  
+  <Step title="Edit User Account">
+    Navigate to the user's edit page
+  </Step>
+  
+  <Step title="Update Email">
+    Enter the new email address
+  </Step>
+  
+  <Step title="Save Changes">
+    Click "Update" to apply the new email
+  </Step>
+  
+  <Step title="Confirm with User">
+    Email both old and new addresses to confirm the change
+  </Step>
+</Steps>
+
+<Warning>
+Changing email addresses affects login credentials. Ensure users are aware they must use their new email to sign in.
+</Warning>
+
+### Removing Departed Team Members
+
+<Steps>
+  <Step title="Locate Admin Account">
+    Find the departed team member in the User List
+  </Step>
+  
+  <Step title="Revoke Admin Access">
+    Edit the account and uncheck "Is Admin"
+    - Option 1: Keep account as regular user
+    - Option 2: Delete account entirely
+  </Step>
+  
+  <Step title="Verify Removal">
+    Confirm admin privileges are removed (red ✗ in ADMIN column)
+  </Step>
+  
+  <Step title="Document Change">
+    Note the access revocation in your records
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+### Common Issues
+
+**Cannot Edit User**
+- Verify you're logged in as admin
+- Check that the user ID is valid
+- Refresh the page and try again
+- Look for error messages on the form
+
+**Changes Not Saving**
+- Ensure all fields are filled correctly
+- Check for validation error messages
+- Verify network connection is stable
+- Try again after a moment
+
+**Cannot Delete User**
+- Confirm you clicked "OK" in the confirmation dialog
+- Check if there are related order dependencies
+- Verify you have admin privileges
+- Refresh page and try again
+
+**User Not Appearing in List**
+- Verify the user has actually registered
+- Check if user was accidentally deleted
+- Refresh the browser page
+- Clear browser cache
+
+**Email Link Not Working**
+- Check default email client is configured
+- Manually copy email address if link fails
+- Use webmail if desktop client isn't available
+
+<Warning>
+If you encounter persistent errors when modifying users, check the loading states and error messages displayed on the page for specific guidance.
+</Warning>
+
+## Data Privacy Considerations
+
+When managing user accounts, be mindful of data privacy:
+
+### Personal Information Handling
+
+- **Minimize Access**: Only access user data when necessary
+- **Secure Communication**: Use secure channels when discussing user information
+- **Data Retention**: Follow your organization's data retention policies
+- **Deletion Requests**: Honor user requests to delete their data promptly
+
+### Compliance
+
+Ensure your user management practices comply with relevant regulations:
+- GDPR (for European users)
+- CCPA (for California users)
+- Other regional data protection laws
+
+<Note>
+When users request account deletion, verify if your organization has legal requirements to retain certain data (e.g., order history for accounting purposes).
+</Note>
+
+## Integration with Other Features
+
+User management connects with other G-Shop features:
+
+### Order Management
+- User names appear in Order List
+- Click "Details" on orders to see which user placed them
+- Use email links to contact customers about their orders
+
+### Product Reviews
+- Users can leave reviews on products
+- User names appear with their reviews
+- Monitor user activity through their reviews
+
+### User Profiles
+- Users can update their own name, email, and password
+- Changes users make in their profile reflect in User List
+- Profile page shows user's order history
+
+## Next Steps
+
+- [Managing Orders](/user-guide/managing-orders) - See how user information appears in orders
+- [Managing Products](/user-guide/managing-products) - Manage products users can purchase
+- [Admin Dashboard](/user-guide/admin-dashboard) - Overview of all admin features

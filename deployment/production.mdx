@@ -1,0 +1,644 @@
+---
+title: 'Production Deployment'
+description: 'Best practices and guidelines for deploying G-Shop to production'
+---
+
+## Overview
+
+This guide covers the complete process of deploying G-Shop to a production environment, including building the frontend, configuring services, and ensuring security best practices.
+
+## Pre-Deployment Checklist
+
+Before deploying to production, ensure you have:
+
+- [ ] Changed the default `JWT_SECRET` to a strong, random value
+- [ ] Configured production MongoDB with authentication
+- [ ] Set `NODE_ENV=production` for all services
+- [ ] Built the frontend application
+- [ ] Configured SSL/TLS certificates for HTTPS
+- [ ] Set up monitoring and logging
+- [ ] Configured backup strategies for MongoDB
+- [ ] Reviewed and secured all environment variables
+
+<Warning>
+Never deploy with the default JWT secret (`SUP3RS3CR3TK3Y`). This is a critical security vulnerability.
+</Warning>
+
+## Building the Frontend
+
+The React frontend must be built before deployment to create optimized production assets.
+
+### Build Process
+
+Navigate to the frontend directory and run the build command:
+
+```bash
+cd frontend
+npm install
+npm run build
+```
+
+This creates a `build` directory containing optimized static files:
+
+```
+frontend/build/
+├── index.html
+├── static/
+│   ├── css/
+│   ├── js/
+│   └── media/
+├── manifest.json
+└── asset-manifest.json
+```
+
+### Build Configuration
+
+The frontend build uses the following configuration from `package.json`:
+
+<CodeGroup>
+
+```json package.json
+{
+  "name": "frontend",
+  "proxy": "http://127.0.0.1:80",
+  "scripts": {
+    "start": "BROWSER=none react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test"
+  }
+}
+```
+
+</CodeGroup>
+
+<Note>
+The build process automatically optimizes the bundle size, minifies JavaScript, and generates source maps.
+</Note>
+
+### Copy Build to Nginx
+
+The Nginx Dockerfile automatically copies the build directory:
+
+```dockerfile
+FROM nginx:alpine
+
+COPY ./nginx/nginx.conf /etc/nginx/conf.d/default.conf
+COPY ./build /usr/share/nginx/html
+```
+
+Ensure the build is copied to the correct location before building the Docker image:
+
+```bash
+# Build frontend
+cd frontend
+npm run build
+
+# Copy build to backend directory for Nginx
+cp -r build ../backend/build
+```
+
+## Production Docker Compose Configuration
+
+Create a production-specific `docker-compose.prod.yml`:
+
+<CodeGroup>
+
+```yaml docker-compose.prod.yml
+version: "3.8"
+
+services:
+  user-service:
+    build: ./user-service
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGO_URI=${MONGO_URI_USER}
+      - JWT_SECRET=${JWT_SECRET}
+      - NODE_ENV=production
+    networks:
+      - ecommerce-network
+    depends_on:
+      - mongo
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  product-service:
+    build: ./product-service
+    restart: always
+    ports:
+      - "5001:5001"
+    environment:
+      - PORT=5001
+      - MONGO_URI=${MONGO_URI_PRODUCT}
+      - JWT_SECRET=${JWT_SECRET}
+      - NODE_ENV=production
+    networks:
+      - ecommerce-network
+    depends_on:
+      - mongo
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  order-service:
+    build: ./order-service
+    restart: always
+    ports:
+      - "5003:5003"
+    environment:
+      - PORT=5003
+      - MONGO_URI=${MONGO_URI_ORDER}
+      - JWT_SECRET=${JWT_SECRET}
+      - NODE_ENV=production
+    networks:
+      - ecommerce-network
+    depends_on:
+      - mongo
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  mongo:
+    image: mongo
+    restart: always
+    ports:
+      - "27018:27017"
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USER}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD}
+    volumes:
+      - mongo-data-user:/data/db
+      - ./mongo-backup:/backup
+    networks:
+      - ecommerce-network
+    command: mongod --auth
+
+  nginx:
+    image: nginx:latest
+    restart: always
+    build:
+      context: .
+      dockerfile: ./nginx/Dockerfile
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./ssl:/etc/nginx/ssl
+    networks:
+      - ecommerce-network
+    depends_on:
+      - user-service
+      - product-service
+      - order-service
+
+volumes:
+  mongo-data-user:
+    driver: local
+
+networks:
+  ecommerce-network:
+    driver: bridge
+```
+
+</CodeGroup>
+
+### Key Production Changes
+
+1. **Restart Policy**: `restart: always` ensures services restart on failure
+2. **Replicas**: Scale services with `deploy.replicas: 2`
+3. **Resource Limits**: Prevent services from consuming excessive resources
+4. **MongoDB Authentication**: Enable authentication with root credentials
+5. **Environment Variables**: Use `.env` file for sensitive data
+
+## Environment Variables for Production
+
+Create a `.env` file in the backend directory:
+
+<CodeGroup>
+
+```bash .env
+# JWT Configuration
+JWT_SECRET=your-generated-secure-secret-minimum-64-characters-long
+
+# MongoDB Root Credentials
+MONGO_ROOT_USER=admin
+MONGO_ROOT_PASSWORD=your-secure-mongodb-password
+
+# MongoDB Connection Strings (with authentication)
+MONGO_URI_USER=mongodb://admin:your-secure-mongodb-password@mongo:27017/users-service?authSource=admin
+MONGO_URI_PRODUCT=mongodb://admin:your-secure-mongodb-password@mongo:27017/products-service?authSource=admin
+MONGO_URI_ORDER=mongodb://admin:your-secure-mongodb-password@mongo:27017/orders-service?authSource=admin
+
+# Node Environment
+NODE_ENV=production
+```
+
+</CodeGroup>
+
+<Warning>
+Add `.env` to `.gitignore` and never commit it to version control. Use secure secret management in production.
+</Warning>
+
+Generate a secure JWT secret:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+```
+
+## Deployment Steps
+
+### 1. Prepare the Server
+
+Update system packages and install Docker:
+
+```bash
+# Update packages
+sudo apt-get update
+sudo apt-get upgrade -y
+
+# Install Docker
+curl -fsSL https://get.docker.com -o get-docker.sh
+sudo sh get-docker.sh
+
+# Install Docker Compose
+sudo apt-get install docker-compose-plugin
+```
+
+### 2. Clone and Configure
+
+```bash
+# Clone repository
+git clone https://github.com/your-repo/g-shop.git
+cd g-shop
+
+# Create production .env file
+cd backend
+nano .env  # Add production environment variables
+```
+
+### 3. Build Frontend
+
+```bash
+cd ../frontend
+npm install
+npm run build
+
+# Copy build to backend directory
+cp -r build ../backend/build
+```
+
+### 4. Deploy with Docker Compose
+
+```bash
+cd ../backend
+docker-compose -f docker-compose.prod.yml up -d --build
+```
+
+### 5. Verify Deployment
+
+Check that all services are running:
+
+```bash
+docker-compose -f docker-compose.prod.yml ps
+```
+
+Expected output:
+```
+NAME                STATUS              PORTS
+user-service        running             0.0.0.0:5000->5000/tcp
+product-service     running             0.0.0.0:5001->5001/tcp
+order-service       running             0.0.0.0:5003->5003/tcp
+mongo               running             0.0.0.0:27018->27017/tcp
+nginx               running             0.0.0.0:80->80/tcp, 0.0.0.0:443->443/tcp
+```
+
+Check logs for errors:
+
+```bash
+docker-compose -f docker-compose.prod.yml logs -f
+```
+
+## SSL/TLS Configuration
+
+### Generate SSL Certificates
+
+For production, use Let's Encrypt to generate free SSL certificates:
+
+```bash
+# Install certbot
+sudo apt-get install certbot
+
+# Generate certificate
+sudo certbot certonly --standalone -d yourdomain.com -d www.yourdomain.com
+```
+
+### Configure Nginx for HTTPS
+
+Update `nginx.conf` to support HTTPS:
+
+<CodeGroup>
+
+```nginx nginx.conf (HTTPS)
+events {}
+
+http {
+    upstream user_service {
+        server user-service:5000;
+    }
+
+    upstream product_service {
+        server product-service:5001;
+    }
+
+    upstream order_service {
+        server order-service:5003;
+    }
+
+    # Redirect HTTP to HTTPS
+    server {
+        listen 80;
+        server_name yourdomain.com www.yourdomain.com;
+        return 301 https://$server_name$request_uri;
+    }
+
+    # HTTPS server
+    server {
+        listen 443 ssl http2;
+        server_name yourdomain.com www.yourdomain.com;
+
+        ssl_certificate /etc/nginx/ssl/fullchain.pem;
+        ssl_certificate_key /etc/nginx/ssl/privkey.pem;
+        ssl_protocols TLSv1.2 TLSv1.3;
+        ssl_ciphers HIGH:!aNULL:!MD5;
+
+        root /usr/share/nginx/html;
+        index index.html;
+
+        location / {
+            try_files $uri /index.html;
+        }
+
+        location /api/users/ {
+            proxy_pass http://user_service;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location /api/products/ {
+            proxy_pass http://product_service;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location /api/orders/ {
+            proxy_pass http://order_service;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+    }
+}
+```
+
+</CodeGroup>
+
+Copy SSL certificates to the project:
+
+```bash
+mkdir -p backend/ssl
+sudo cp /etc/letsencrypt/live/yourdomain.com/fullchain.pem backend/ssl/
+sudo cp /etc/letsencrypt/live/yourdomain.com/privkey.pem backend/ssl/
+```
+
+## Database Backup Strategy
+
+### Automated Backups
+
+Create a backup script:
+
+<CodeGroup>
+
+```bash backup.sh
+#!/bin/bash
+
+# Configuration
+BACKUP_DIR="/backup"
+DATE=$(date +%Y%m%d_%H%M%S)
+MONGO_CONTAINER="mongo"
+
+# Create backup
+docker exec $MONGO_CONTAINER mongodump \
+  --username admin \
+  --password your-secure-mongodb-password \
+  --authenticationDatabase admin \
+  --out /backup/backup_$DATE
+
+# Keep only last 7 days of backups
+find $BACKUP_DIR -type d -mtime +7 -exec rm -rf {} +
+
+echo "Backup completed: backup_$DATE"
+```
+
+</CodeGroup>
+
+Schedule with cron:
+
+```bash
+# Edit crontab
+crontab -e
+
+# Add daily backup at 2 AM
+0 2 * * * /path/to/backup.sh >> /var/log/mongo-backup.log 2>&1
+```
+
+### Restore from Backup
+
+```bash
+docker exec -i mongo mongorestore \
+  --username admin \
+  --password your-secure-mongodb-password \
+  --authenticationDatabase admin \
+  /backup/backup_20260308_020000
+```
+
+## Monitoring and Logging
+
+### View Service Logs
+
+```bash
+# All services
+docker-compose -f docker-compose.prod.yml logs -f
+
+# Specific service
+docker-compose -f docker-compose.prod.yml logs -f user-service
+
+# Last 100 lines
+docker-compose -f docker-compose.prod.yml logs --tail=100
+```
+
+### Resource Monitoring
+
+```bash
+# Container stats
+docker stats
+
+# Disk usage
+docker system df
+```
+
+### Health Checks
+
+Add health checks to services in `docker-compose.prod.yml`:
+
+```yaml
+user-service:
+  healthcheck:
+    test: ["CMD", "curl", "-f", "http://localhost:5000/api/users/health"]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 40s
+```
+
+## Scaling Services
+
+Scale services horizontally:
+
+```bash
+# Scale user service to 3 instances
+docker-compose -f docker-compose.prod.yml up -d --scale user-service=3
+
+# Scale all services
+docker-compose -f docker-compose.prod.yml up -d --scale user-service=3 --scale product-service=3 --scale order-service=2
+```
+
+<Note>
+When scaling services, consider using a load balancer or configuring Nginx with multiple upstream servers.
+</Note>
+
+## Updating the Application
+
+### Rolling Updates
+
+```bash
+# Pull latest code
+git pull origin main
+
+# Rebuild frontend
+cd frontend
+npm install
+npm run build
+cp -r build ../backend/build
+
+# Rebuild and restart services
+cd ../backend
+docker-compose -f docker-compose.prod.yml build
+docker-compose -f docker-compose.prod.yml up -d
+```
+
+### Zero-Downtime Deployment
+
+Use Docker Compose's rolling update feature:
+
+```bash
+docker-compose -f docker-compose.prod.yml up -d --no-deps --build user-service
+```
+
+This rebuilds and restarts only the user service without affecting others.
+
+## Security Best Practices
+
+<AccordionGroup>
+  <Accordion title="Network Security">
+    - Use a firewall to restrict access to ports
+    - Only expose ports 80 and 443 publicly
+    - Keep database port 27018 internal or firewalled
+    - Use Docker network isolation
+  </Accordion>
+
+  <Accordion title="Application Security">
+    - Rotate JWT secrets regularly
+    - Implement rate limiting on API endpoints
+    - Use strong MongoDB passwords
+    - Keep dependencies updated (`npm audit fix`)
+    - Enable CORS only for trusted domains
+  </Accordion>
+
+  <Accordion title="Container Security">
+    - Run containers as non-root users
+    - Use minimal base images (alpine)
+    - Scan images for vulnerabilities
+    - Keep Docker and Docker Compose updated
+  </Accordion>
+
+  <Accordion title="Data Security">
+    - Enable MongoDB authentication
+    - Encrypt data at rest
+    - Use HTTPS for all communications
+    - Regular database backups
+    - Secure backup storage
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+### Services Won't Start
+
+```bash
+# Check service logs
+docker-compose -f docker-compose.prod.yml logs user-service
+
+# Check container status
+docker-compose -f docker-compose.prod.yml ps
+
+# Restart services
+docker-compose -f docker-compose.prod.yml restart
+```
+
+### Database Connection Issues
+
+```bash
+# Test MongoDB connection
+docker exec -it mongo mongosh -u admin -p your-password --authenticationDatabase admin
+
+# Check MongoDB logs
+docker logs mongo
+```
+
+### Nginx 502 Bad Gateway
+
+- Verify backend services are running
+- Check nginx configuration syntax: `docker exec nginx nginx -t`
+- Ensure services are on the same network
+- Verify upstream service names in nginx.conf
+
+## Performance Optimization
+
+1. **Enable Gzip Compression** in Nginx
+2. **Set up Redis** for session management and caching
+3. **Use CDN** for static assets
+4. **Implement Database Indexing** for frequently queried fields
+5. **Enable HTTP/2** in Nginx configuration
+6. **Use Docker BuildKit** for faster builds
+
+<Note>
+Monitor application performance and scale resources based on actual usage patterns.
+</Note>

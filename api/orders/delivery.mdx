@@ -1,0 +1,217 @@
+---
+title: 'Update Order Delivery'
+description: 'Mark an order as delivered (Admin only)'
+---
+
+## Update Order to Delivered
+
+<RequestExample>
+```http
+PUT /api/orders/:id/deliver
+```
+</RequestExample>
+
+Updates an order's delivery status to delivered. This endpoint is restricted to admin users only and is typically called when an order has been successfully delivered to the customer.
+
+### Authentication
+
+This endpoint requires admin authentication. Include a valid JWT token with admin privileges in the Authorization header.
+
+```http
+Authorization: Bearer <admin_token>
+```
+
+### Authorization
+
+- User must be authenticated
+- User must have admin role
+- Only admins can mark orders as delivered
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique order ID to update
+</ParamField>
+
+### Request Body
+
+This endpoint does not require a request body. The delivery status is updated automatically.
+
+### Response
+
+Returns the updated order with delivery information populated.
+
+<ResponseField name="_id" type="string">
+  Unique order identifier
+</ResponseField>
+
+<ResponseField name="isDelivered" type="boolean">
+  Delivery status (set to true)
+</ResponseField>
+
+<ResponseField name="deliveredAt" type="string">
+  Timestamp when the order was marked as delivered
+</ResponseField>
+
+<ResponseField name="user" type="string">
+  User ID who placed the order
+</ResponseField>
+
+<ResponseField name="orderItems" type="array">
+  Array of ordered items (unchanged)
+</ResponseField>
+
+<ResponseField name="shippingAddress" type="object">
+  Shipping address details (unchanged)
+</ResponseField>
+
+<ResponseField name="paymentMethod" type="string">
+  Payment method (unchanged)
+</ResponseField>
+
+<ResponseField name="paymentResult" type="object">
+  Payment transaction details (unchanged)
+</ResponseField>
+
+<ResponseField name="itemsPrice" type="number">
+  Subtotal of items
+</ResponseField>
+
+<ResponseField name="taxPrice" type="number">
+  Tax amount
+</ResponseField>
+
+<ResponseField name="shippingPrice" type="number">
+  Shipping cost
+</ResponseField>
+
+<ResponseField name="totalPrice" type="number">
+  Total order amount
+</ResponseField>
+
+<ResponseField name="isPaid" type="boolean">
+  Payment status (unchanged)
+</ResponseField>
+
+<ResponseField name="paidAt" type="string">
+  Payment completion timestamp (unchanged)
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  Order creation timestamp
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  Last update timestamp (updated to current time)
+</ResponseField>
+
+### Example Request
+
+```bash
+PUT /api/orders/507f191e810c19729de860ea/deliver
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+No request body is required.
+
+### Example Response
+
+```json
+{
+  "_id": "507f191e810c19729de860ea",
+  "user": "507f1f77bcf86cd799439013",
+  "orderItems": [
+    {
+      "_id": "507f191e810c19729de860eb",
+      "name": "Wireless Headphones",
+      "qty": 2,
+      "image": "/images/headphones.jpg",
+      "price": 79.99,
+      "product": "507f1f77bcf86cd799439011"
+    }
+  ],
+  "shippingAddress": {
+    "address": "123 Main Street",
+    "city": "New York",
+    "postalCode": "10001",
+    "country": "USA"
+  },
+  "paymentMethod": "PayPal",
+  "paymentResult": {
+    "id": "PAYID-MZABCDE123456789",
+    "status": "COMPLETED",
+    "update_time": "2026-03-08T10:35:22Z",
+    "email_address": "john.doe@example.com"
+  },
+  "itemsPrice": 159.98,
+  "taxPrice": 12.80,
+  "shippingPrice": 10.00,
+  "totalPrice": 182.78,
+  "isPaid": true,
+  "paidAt": "2026-03-08T10:35:30.000Z",
+  "isDelivered": true,
+  "deliveredAt": "2026-03-10T14:20:00.000Z",
+  "createdAt": "2026-03-08T10:30:00.000Z",
+  "updatedAt": "2026-03-10T14:20:00.000Z"
+}
+```
+
+### Delivery Flow
+
+1. Admin reviews paid orders in the order management system
+2. Order is prepared and shipped to customer
+3. Upon successful delivery confirmation, admin calls this endpoint
+4. Order is marked as delivered with `isDelivered: true` and `deliveredAt` timestamp
+5. Customer can view the delivery status in their order history
+6. Order lifecycle is complete
+
+### Order Status Progression
+
+An order typically follows this status progression:
+
+1. **Created** - Order is placed (`isPaid: false`, `isDelivered: false`)
+2. **Paid** - Payment is processed (`isPaid: true`, `isDelivered: false`)
+3. **Delivered** - Order is delivered (`isPaid: true`, `isDelivered: true`)
+
+### Error Responses
+
+<ResponseField name="404" type="error">
+  Order not found
+  
+  ```json
+  {
+    "message": "Order not found"
+  }
+  ```
+</ResponseField>
+
+<ResponseField name="401" type="error">
+  Unauthorized - Invalid or missing authentication token
+  
+  ```json
+  {
+    "message": "Not authorized, token failed"
+  }
+  ```
+</ResponseField>
+
+<ResponseField name="403" type="error">
+  Forbidden - User does not have admin privileges
+  
+  ```json
+  {
+    "message": "Not authorized as admin"
+  }
+  ```
+</ResponseField>
+
+### Important Notes
+
+- This endpoint is **admin-only** and requires admin authentication
+- The order must exist before marking it as delivered
+- No request body is needed - the endpoint automatically sets delivery status
+- The `isDelivered` field changes from `false` to `true`
+- The `deliveredAt` timestamp is automatically set to the current time
+- The `updatedAt` field is automatically updated
+- Typically, orders should be marked as paid before being marked as delivered
+- This endpoint does not send delivery notifications - implement separately if needed

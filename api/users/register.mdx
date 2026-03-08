@@ -1,0 +1,119 @@
+---
+title: 'Register User'
+description: 'Create a new user account'
+---
+
+## Endpoint
+
+<CodeGroup>
+```bash POST
+/api/users
+```
+</CodeGroup>
+
+## Authentication
+
+No authentication required (Public endpoint)
+
+## Request Body
+
+<ParamField body="name" type="string" required>
+  Full name of the user
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  Email address for the user account (must be unique)
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Password for the user account (will be hashed before storage)
+</ParamField>
+
+## Response
+
+<ResponseField name="_id" type="string">
+  Unique identifier for the user
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Full name of the user
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Email address of the user
+</ResponseField>
+
+<ResponseField name="isAdmin" type="boolean">
+  Whether the user has admin privileges (defaults to false)
+</ResponseField>
+
+<ResponseField name="token" type="string">
+  JWT authentication token for subsequent requests
+</ResponseField>
+
+## Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X POST http://localhost:5001/api/users \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "email": "john.doe@example.com",
+    "password": "securePassword123"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:5001/api/users', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    name: 'John Doe',
+    email: 'john.doe@example.com',
+    password: 'securePassword123'
+  })
+});
+
+const data = await response.json();
+```
+</CodeGroup>
+
+## Example Response
+
+<CodeGroup>
+```json 201 Created
+{
+  "_id": "507f1f77bcf86cd799439011",
+  "name": "John Doe",
+  "email": "john.doe@example.com",
+  "isAdmin": false,
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+```json 400 Bad Request
+{
+  "message": "User already exists"
+}
+```
+
+```json 400 Invalid Data
+{
+  "message": "Invalid user data"
+}
+```
+</CodeGroup>
+
+## Notes
+
+- Passwords are automatically hashed using bcrypt before storage
+- A JWT token is returned upon successful registration for immediate authentication
+- The email must be unique across all users
+- New users are created with `isAdmin: false` by default
+
+## Source Reference
+
+Implementation: `backend/user-service/controller/userControllers.js:47`

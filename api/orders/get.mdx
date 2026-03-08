@@ -1,0 +1,251 @@
+---
+title: 'Get Order by ID'
+description: 'Retrieve detailed information about a specific order'
+---
+
+## Get Order Details
+
+<RequestExample>
+```http
+GET /api/orders/:id
+```
+</RequestExample>
+
+Retrieves complete details for a specific order by its ID. The order data includes populated user information (name and email).
+
+### Authentication
+
+This endpoint requires user authentication. Include a valid JWT token in the Authorization header.
+
+```http
+Authorization: Bearer <token>
+```
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique order ID to retrieve
+</ParamField>
+
+### Response
+
+<ResponseField name="_id" type="string">
+  Unique order identifier
+</ResponseField>
+
+<ResponseField name="user" type="object">
+  User information who placed the order
+  
+  <Expandable title="user properties">
+    <ResponseField name="_id" type="string">
+      User ID
+    </ResponseField>
+    
+    <ResponseField name="name" type="string">
+      User's full name
+    </ResponseField>
+    
+    <ResponseField name="email" type="string">
+      User's email address
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="orderItems" type="array">
+  Array of ordered items
+  
+  <Expandable title="orderItems properties">
+    <ResponseField name="_id" type="string">
+      Order item ID
+    </ResponseField>
+    
+    <ResponseField name="name" type="string">
+      Product name
+    </ResponseField>
+    
+    <ResponseField name="qty" type="number">
+      Quantity ordered
+    </ResponseField>
+    
+    <ResponseField name="image" type="string">
+      Product image URL
+    </ResponseField>
+    
+    <ResponseField name="price" type="number">
+      Price per unit
+    </ResponseField>
+    
+    <ResponseField name="product" type="string">
+      Product ID reference
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="shippingAddress" type="object">
+  Shipping address details
+  
+  <Expandable title="shippingAddress properties">
+    <ResponseField name="address" type="string">
+      Street address
+    </ResponseField>
+    
+    <ResponseField name="city" type="string">
+      City name
+    </ResponseField>
+    
+    <ResponseField name="postalCode" type="string">
+      Postal or ZIP code
+    </ResponseField>
+    
+    <ResponseField name="country" type="string">
+      Country name
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="paymentMethod" type="string">
+  Payment method used
+</ResponseField>
+
+<ResponseField name="paymentResult" type="object">
+  Payment transaction details (populated after payment)
+  
+  <Expandable title="paymentResult properties">
+    <ResponseField name="id" type="string">
+      Payment transaction ID
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Payment status
+    </ResponseField>
+    
+    <ResponseField name="update_time" type="string">
+      Payment update timestamp
+    </ResponseField>
+    
+    <ResponseField name="email_address" type="string">
+      Payer's email address
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="itemsPrice" type="number">
+  Subtotal of items
+</ResponseField>
+
+<ResponseField name="taxPrice" type="number">
+  Tax amount
+</ResponseField>
+
+<ResponseField name="shippingPrice" type="number">
+  Shipping cost
+</ResponseField>
+
+<ResponseField name="totalPrice" type="number">
+  Total order amount
+</ResponseField>
+
+<ResponseField name="isPaid" type="boolean">
+  Payment status
+</ResponseField>
+
+<ResponseField name="paidAt" type="string">
+  Payment completion timestamp (if paid)
+</ResponseField>
+
+<ResponseField name="isDelivered" type="boolean">
+  Delivery status
+</ResponseField>
+
+<ResponseField name="deliveredAt" type="string">
+  Delivery completion timestamp (if delivered)
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  Order creation timestamp
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  Last update timestamp
+</ResponseField>
+
+### Example Request
+
+```bash
+GET /api/orders/507f191e810c19729de860ea
+```
+
+### Example Response
+
+```json
+{
+  "_id": "507f191e810c19729de860ea",
+  "user": {
+    "_id": "507f1f77bcf86cd799439013",
+    "name": "John Doe",
+    "email": "john.doe@example.com"
+  },
+  "orderItems": [
+    {
+      "_id": "507f191e810c19729de860eb",
+      "name": "Wireless Headphones",
+      "qty": 2,
+      "image": "/images/headphones.jpg",
+      "price": 79.99,
+      "product": "507f1f77bcf86cd799439011"
+    },
+    {
+      "_id": "507f191e810c19729de860ec",
+      "name": "Phone Case",
+      "qty": 1,
+      "image": "/images/phone-case.jpg",
+      "price": 19.99,
+      "product": "507f1f77bcf86cd799439012"
+    }
+  ],
+  "shippingAddress": {
+    "address": "123 Main Street",
+    "city": "New York",
+    "postalCode": "10001",
+    "country": "USA"
+  },
+  "paymentMethod": "PayPal",
+  "paymentResult": {
+    "id": "PAYID-123456789",
+    "status": "COMPLETED",
+    "update_time": "2026-03-08T10:35:00.000Z",
+    "email_address": "john.doe@example.com"
+  },
+  "itemsPrice": 179.97,
+  "taxPrice": 14.40,
+  "shippingPrice": 10.00,
+  "totalPrice": 204.37,
+  "isPaid": true,
+  "paidAt": "2026-03-08T10:35:00.000Z",
+  "isDelivered": false,
+  "createdAt": "2026-03-08T10:30:00.000Z",
+  "updatedAt": "2026-03-08T10:35:00.000Z"
+}
+```
+
+### Error Responses
+
+<ResponseField name="404" type="error">
+  Order not found
+  
+  ```json
+  {
+    "message": "Order not found"
+  }
+  ```
+</ResponseField>
+
+<ResponseField name="401" type="error">
+  Unauthorized - Invalid or missing authentication token
+  
+  ```json
+  {
+    "message": "Not authorized, token failed"
+  }
+  ```
+</ResponseField>
