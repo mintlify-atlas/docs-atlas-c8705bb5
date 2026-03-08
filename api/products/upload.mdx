@@ -1,0 +1,139 @@
+---
+title: 'Upload Product Image'
+description: 'Upload an image file for product'
+---
+
+# Upload Product Image
+
+Upload an image file to be used as a product image. Supports JPG, JPEG, and PNG formats.
+
+## Endpoint
+
+```
+POST /api/upload
+```
+
+## Authentication
+
+This endpoint does not require authentication in the current implementation, but should only be used in conjunction with product creation/update operations.
+
+## Request
+
+### Headers
+
+<ParamField header="Content-Type" type="string" required>
+  Must be `multipart/form-data` for file uploads
+</ParamField>
+
+### Body (Form Data)
+
+<ParamField body="image" type="file" required>
+  Image file to upload. Supported formats: JPG, JPEG, PNG
+</ParamField>
+
+## Response
+
+### Success Response (200 OK)
+
+Returns the path to the uploaded image.
+
+```json
+"/uploads/image-1234567890.jpg"
+```
+
+<ResponseField name="response" type="string">
+  The file path to the uploaded image, starting with `/uploads/`
+</ResponseField>
+
+## Implementation Details
+
+The upload endpoint uses Multer middleware with the following configuration:
+
+- **Storage**: Disk storage in the `uploads/` directory
+- **Filename format**: `{fieldname}-{timestamp}{extension}`
+- **Allowed file types**: JPG, JPEG, PNG
+- **File size limit**: Not explicitly set (uses default)
+
+### File Validation
+
+Files are validated based on:
+- Extension name (`.jpg`, `.jpeg`, `.png`)
+- MIME type matching the extension
+
+If an invalid file type is uploaded, the server responds with "Images only!" error message.
+
+## Example Usage
+
+### Using cURL
+
+```bash
+curl -X POST http://localhost:5001/api/upload \
+  -F "image=@/path/to/image.jpg"
+```
+
+### Using JavaScript (Form Data)
+
+```javascript
+const formData = new FormData();
+formData.append('image', imageFile);
+
+const response = await fetch('http://localhost:5001/api/upload', {
+  method: 'POST',
+  body: formData,
+});
+
+const imagePath = await response.text();
+console.log('Uploaded image path:', imagePath);
+```
+
+### Using JavaScript (React File Input)
+
+```javascript
+const handleImageUpload = async (e) => {
+  const file = e.target.files[0];
+  const formData = new FormData();
+  formData.append('image', file);
+
+  try {
+    const config = {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    };
+
+    const { data } = await axios.post('/api/upload', formData, config);
+    setImage(data); // Save the image path
+  } catch (error) {
+    console.error('Upload failed:', error);
+  }
+};
+```
+
+## Error Responses
+
+### 400 Bad Request
+
+Returned when an invalid file type is uploaded:
+
+```json
+{
+  "message": "Images only!"
+}
+```
+
+## Related Endpoints
+
+- [Create Product](/api/products/create) - Use the uploaded image path
+- [Update Product](/api/products/update) - Update product image
+
+## Source Reference
+
+Implementation: `backend/product-service/routes/uploadRoutes.js`
+
+<Note>
+The uploaded image path should be stored in the product's `image` field when creating or updating products.
+</Note>
+
+<Warning>
+This endpoint currently has no authentication. In production, consider adding authentication middleware to prevent unauthorized uploads.
+</Warning>

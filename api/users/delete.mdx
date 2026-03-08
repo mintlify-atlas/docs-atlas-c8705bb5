@@ -1,0 +1,163 @@
+---
+title: 'Delete User'
+description: 'Remove a user account from the system (admin only)'
+---
+
+# Delete User
+
+Permanently delete a user account from the system. This endpoint is restricted to admin users only.
+
+## Endpoint
+
+```
+DELETE /api/users/:id
+```
+
+## Authentication
+
+<Warning>
+**Admin Only** - Requires authentication with an admin user account
+</Warning>
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token with admin privileges
+  
+  Format: `Bearer {token}`
+</ParamField>
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the user to delete
+</ParamField>
+
+## Response
+
+### Success Response (200 OK)
+
+Returns a confirmation message when the user is successfully deleted.
+
+```json
+{
+  "message": "User removed"
+}
+```
+
+### Response Fields
+
+<ResponseField name="message" type="string">
+  Confirmation message indicating the user was removed
+</ResponseField>
+
+## Example Usage
+
+### cURL
+
+```bash
+curl -X DELETE http://localhost:5000/api/users/507f1f77bcf86cd799439011 \
+  -H "Authorization: Bearer YOUR_ADMIN_TOKEN"
+```
+
+### JavaScript
+
+```javascript
+const userId = '507f1f77bcf86cd799439011';
+
+const config = {
+  headers: {
+    Authorization: `Bearer ${adminToken}`,
+  },
+};
+
+const { data } = await axios.delete(`/api/users/${userId}`, config);
+console.log(data.message); // "User removed"
+```
+
+## Error Responses
+
+### 401 Unauthorized
+
+Returned when no authentication token is provided:
+
+```json
+{
+  "message": "Not authorized, no token"
+}
+```
+
+### 403 Forbidden
+
+Returned when the user is not an admin:
+
+```json
+{
+  "message": "Not authorized as an admin"
+}
+```
+
+### 404 Not Found
+
+Returned when the user ID doesn't exist:
+
+```json
+{
+  "message": "User not found"
+}
+```
+
+## Important Considerations
+
+<Warning>
+**This action is permanent and cannot be undone.** The user account and all associated data will be removed from the system.
+</Warning>
+
+### Data Implications
+
+When a user is deleted:
+- The user account is permanently removed from the database
+- Associated orders may lose user reference (depending on cascade settings)
+- Product reviews created by the user may remain but with orphaned user references
+
+<Tip>
+Consider implementing a "soft delete" or account deactivation feature for better data integrity and audit trails.
+</Tip>
+
+## Use Cases
+
+- Remove spam or fraudulent accounts
+- Process user account deletion requests (GDPR/privacy compliance)
+- Clean up test accounts
+- Remove inactive or duplicate accounts
+
+## Best Practices
+
+1. **Verify before deletion**: Always confirm the user ID before deleting
+2. **Check dependencies**: Review orders and other data associated with the user
+3. **Audit logging**: Log all user deletions for security and compliance
+4. **Backup**: Ensure regular backups are in place before bulk deletions
+5. **User notification**: Consider notifying the user before account deletion (if applicable)
+
+## Alternative Approaches
+
+Instead of permanent deletion, consider:
+- Setting an `isActive: false` flag
+- Moving data to an archived collection
+- Setting an expiration date for automatic cleanup
+
+## Related Endpoints
+
+- [Get User by ID](/api/users/get) - Retrieve user details before deletion
+- [List All Users](/api/users/list) - View all users
+- [Update User](/api/users/update) - Modify user details (alternative to deletion)
+
+## Source Reference
+
+Routes: `backend/user-service/routes/userRoutes.js:24-27`
+
+Controller: `backend/user-service/controller/userControllers.js` (deleteUser function)
+
+<Note>
+There is no bulk delete endpoint. Users must be deleted individually for safety.
+</Note>

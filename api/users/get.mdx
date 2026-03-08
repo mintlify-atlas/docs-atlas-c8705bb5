@@ -1,0 +1,156 @@
+---
+title: 'Get User by ID'
+description: 'Retrieve user details by ID (admin only)'
+---
+
+# Get User by ID
+
+Retrieve detailed information about a specific user by their ID. This endpoint is restricted to admin users only.
+
+## Endpoint
+
+```
+GET /api/users/:id
+```
+
+## Authentication
+
+<Warning>
+**Admin Only** - Requires authentication with an admin user account
+</Warning>
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token with admin privileges
+  
+  Format: `Bearer {token}`
+</ParamField>
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the user to retrieve
+</ParamField>
+
+## Response
+
+### Success Response (200 OK)
+
+Returns the user object with all details.
+
+```json
+{
+  "_id": "507f1f77bcf86cd799439011",
+  "name": "John Doe",
+  "email": "john@example.com",
+  "isAdmin": false,
+  "createdAt": "2024-01-10T08:00:00.000Z",
+  "updatedAt": "2024-01-15T10:30:00.000Z"
+}
+```
+
+### Response Fields
+
+<ResponseField name="_id" type="string">
+  Unique user identifier
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  User's full name
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  User's email address
+</ResponseField>
+
+<ResponseField name="isAdmin" type="boolean">
+  Whether the user has admin privileges
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  Account creation timestamp (ISO 8601 format)
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  Last update timestamp (ISO 8601 format)
+</ResponseField>
+
+<Note>
+The password field is never returned in the response for security reasons.
+</Note>
+
+## Example Usage
+
+### cURL
+
+```bash
+curl -X GET http://localhost:5000/api/users/507f1f77bcf86cd799439011 \
+  -H "Authorization: Bearer YOUR_ADMIN_TOKEN"
+```
+
+### JavaScript
+
+```javascript
+const userId = '507f1f77bcf86cd799439011';
+
+const config = {
+  headers: {
+    Authorization: `Bearer ${adminToken}`,
+  },
+};
+
+const { data } = await axios.get(`/api/users/${userId}`, config);
+console.log('User details:', data);
+```
+
+## Error Responses
+
+### 401 Unauthorized
+
+Returned when no authentication token is provided:
+
+```json
+{
+  "message": "Not authorized, no token"
+}
+```
+
+### 403 Forbidden
+
+Returned when the user is not an admin:
+
+```json
+{
+  "message": "Not authorized as an admin"
+}
+```
+
+### 404 Not Found
+
+Returned when the user ID doesn't exist:
+
+```json
+{
+  "message": "User not found"
+}
+```
+
+## Use Cases
+
+- View user account details in admin dashboard
+- Verify user information before making changes
+- Customer support user lookup
+- Pre-populate edit user form
+
+## Related Endpoints
+
+- [List All Users](/api/users/list) - Get all users
+- [Update User](/api/users/update) - Modify user details
+- [Delete User](/api/users/delete) - Remove a user account
+
+## Source Reference
+
+Routes: `backend/user-service/routes/userRoutes.js:24-27`
+
+Controller: `backend/user-service/controller/userControllers.js` (getUserById function)

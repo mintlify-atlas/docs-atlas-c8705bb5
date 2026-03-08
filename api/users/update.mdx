@@ -1,0 +1,219 @@
+---
+title: 'Update User (Admin)'
+description: 'Update user information including admin status (admin only)'
+---
+
+# Update User (Admin)
+
+Update user account information including name, email, and admin status. This endpoint is restricted to admin users and allows modification of any user account.
+
+## Endpoint
+
+```
+PUT /api/users/:id
+```
+
+## Authentication
+
+<Warning>
+**Admin Only** - Requires authentication with an admin user account
+</Warning>
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token with admin privileges
+  
+  Format: `Bearer {token}`
+</ParamField>
+
+<ParamField header="Content-Type" type="string" required>
+  Must be `application/json`
+</ParamField>
+
+### Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the user to update
+</ParamField>
+
+## Request Body
+
+All fields are optional. Only include fields you want to update.
+
+<ParamField body="name" type="string">
+  Updated full name
+</ParamField>
+
+<ParamField body="email" type="string">
+  Updated email address
+</ParamField>
+
+<ParamField body="isAdmin" type="boolean">
+  Updated admin status (true to grant admin privileges, false to revoke)
+</ParamField>
+
+### Example Request
+
+```json
+{
+  "name": "Jane Smith",
+  "email": "jane.smith@example.com",
+  "isAdmin": true
+}
+```
+
+## Response
+
+### Success Response (200 OK)
+
+Returns the updated user object.
+
+```json
+{
+  "_id": "507f1f77bcf86cd799439011",
+  "name": "Jane Smith",
+  "email": "jane.smith@example.com",
+  "isAdmin": true,
+  "createdAt": "2024-01-10T08:00:00.000Z",
+  "updatedAt": "2024-01-20T14:30:00.000Z"
+}
+```
+
+### Response Fields
+
+<ResponseField name="_id" type="string">
+  Unique user identifier
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Updated user's full name
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Updated user's email address
+</ResponseField>
+
+<ResponseField name="isAdmin" type="boolean">
+  Updated admin status
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  Account creation timestamp (unchanged)
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string">
+  Last update timestamp (automatically updated)
+</ResponseField>
+
+## Example Usage
+
+### cURL
+
+```bash
+curl -X PUT http://localhost:5000/api/users/507f1f77bcf86cd799439011 \
+  -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Jane Smith",
+    "email": "jane.smith@example.com",
+    "isAdmin": true
+  }'
+```
+
+### JavaScript
+
+```javascript
+const userId = '507f1f77bcf86cd799439011';
+const updates = {
+  name: 'Jane Smith',
+  email: 'jane.smith@example.com',
+  isAdmin: true,
+};
+
+const config = {
+  headers: {
+    Authorization: `Bearer ${adminToken}`,
+    'Content-Type': 'application/json',
+  },
+};
+
+const { data } = await axios.put(`/api/users/${userId}`, updates, config);
+console.log('Updated user:', data);
+```
+
+## Error Responses
+
+### 400 Bad Request
+
+Returned when the email is already in use by another user:
+
+```json
+{
+  "message": "User already exists with this email"
+}
+```
+
+### 401 Unauthorized
+
+Returned when no authentication token is provided:
+
+```json
+{
+  "message": "Not authorized, no token"
+}
+```
+
+### 403 Forbidden
+
+Returned when the user is not an admin:
+
+```json
+{
+  "message": "Not authorized as an admin"
+}
+```
+
+### 404 Not Found
+
+Returned when the user ID doesn't exist:
+
+```json
+{
+  "message": "User not found"
+}
+```
+
+## Use Cases
+
+- Grant or revoke admin privileges
+- Update user contact information
+- Correct user account details
+- Account recovery and modification
+
+## Important Notes
+
+<Warning>
+Be cautious when modifying admin status. Granting admin privileges gives users full access to all admin functions.
+</Warning>
+
+<Note>
+This endpoint does NOT update the user's password. Users must update their own passwords through the [Update Profile](/api/users/profile) endpoint.
+</Note>
+
+<Tip>
+It's recommended to fetch the user details with [Get User by ID](/api/users/get) before updating to ensure you have the latest data.
+</Tip>
+
+## Related Endpoints
+
+- [Get User by ID](/api/users/get) - Retrieve user details
+- [List All Users](/api/users/list) - Get all users
+- [Delete User](/api/users/delete) - Remove a user account
+- [Update Profile](/api/users/profile) - Users update their own profile
+
+## Source Reference
+
+Routes: `backend/user-service/routes/userRoutes.js:24-27`
+
+Controller: `backend/user-service/controller/userControllers.js` (updateUser function)

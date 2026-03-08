@@ -86,7 +86,10 @@
               "api/users/register",
               "api/users/login",
               "api/users/profile",
-              "api/users/list"
+              "api/users/list",
+              "api/users/get",
+              "api/users/update",
+              "api/users/delete"
             ]
           },
           {
@@ -97,7 +100,8 @@
               "api/products/create",
               "api/products/update",
               "api/products/delete",
-              "api/products/reviews"
+              "api/products/reviews",
+              "api/products/upload"
             ]
           },
           {
@@ -105,6 +109,7 @@
             "pages": [
               "api/orders/create",
               "api/orders/get",
+              "api/orders/list",
               "api/orders/my-orders",
               "api/orders/payment",
               "api/orders/delivery"

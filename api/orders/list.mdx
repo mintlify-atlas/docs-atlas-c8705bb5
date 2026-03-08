@@ -1,0 +1,219 @@
+---
+title: 'List All Orders'
+description: 'Get all orders in the system (admin only)'
+---
+
+# List All Orders
+
+Retrieve a list of all orders in the system. This endpoint is restricted to admin users only.
+
+## Endpoint
+
+```
+GET /api/orders
+```
+
+## Authentication
+
+<Warning>
+**Admin Only** - Requires authentication with an admin user account
+</Warning>
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token with admin privileges
+  
+  Format: `Bearer {token}`
+</ParamField>
+
+## Response
+
+### Success Response (200 OK)
+
+Returns an array of all orders with populated user information.
+
+```json
+[
+  {
+    "_id": "507f1f77bcf86cd799439011",
+    "user": {
+      "_id": "507f1f77bcf86cd799439012",
+      "name": "John Doe"
+    },
+    "orderItems": [
+      {
+        "name": "Airpods Wireless Bluetooth Headphones",
+        "qty": 1,
+        "image": "/images/airpods.jpg",
+        "price": 89.99,
+        "product": "507f1f77bcf86cd799439013"
+      }
+    ],
+    "shippingAddress": {
+      "address": "123 Main St",
+      "city": "San Francisco",
+      "postalCode": "94101",
+      "country": "USA"
+    },
+    "paymentMethod": "PayPal",
+    "itemsPrice": 89.99,
+    "taxPrice": 13.50,
+    "shippingPrice": 0,
+    "totalPrice": 103.49,
+    "isPaid": true,
+    "paidAt": "2024-01-15T10:30:00.000Z",
+    "isDelivered": false,
+    "createdAt": "2024-01-15T10:00:00.000Z",
+    "updatedAt": "2024-01-15T10:30:00.000Z"
+  }
+]
+```
+
+### Response Fields
+
+<ResponseField name="[]" type="array">
+  Array of order objects
+  
+  <Expandable title="Order Object">
+    <ResponseField name="_id" type="string">
+      Unique order identifier
+    </ResponseField>
+    
+    <ResponseField name="user" type="object">
+      User information (populated)
+      
+      <Expandable title="User Fields">
+        <ResponseField name="_id" type="string">
+          User ID
+        </ResponseField>
+        
+        <ResponseField name="name" type="string">
+          User's full name
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    
+    <ResponseField name="orderItems" type="array">
+      Array of items in the order (see [Create Order](/api/orders/create) for item structure)
+    </ResponseField>
+    
+    <ResponseField name="shippingAddress" type="object">
+      Shipping address details (see [Create Order](/api/orders/create) for structure)
+    </ResponseField>
+    
+    <ResponseField name="paymentMethod" type="string">
+      Payment method (e.g., "PayPal", "Credit Card")
+    </ResponseField>
+    
+    <ResponseField name="itemsPrice" type="number">
+      Total price of all items
+    </ResponseField>
+    
+    <ResponseField name="taxPrice" type="number">
+      Tax amount
+    </ResponseField>
+    
+    <ResponseField name="shippingPrice" type="number">
+      Shipping cost
+    </ResponseField>
+    
+    <ResponseField name="totalPrice" type="number">
+      Grand total (items + tax + shipping)
+    </ResponseField>
+    
+    <ResponseField name="isPaid" type="boolean">
+      Whether the order has been paid
+    </ResponseField>
+    
+    <ResponseField name="paidAt" type="string">
+      Payment timestamp (ISO 8601 format)
+    </ResponseField>
+    
+    <ResponseField name="isDelivered" type="boolean">
+      Whether the order has been delivered
+    </ResponseField>
+    
+    <ResponseField name="deliveredAt" type="string">
+      Delivery timestamp (ISO 8601 format, if delivered)
+    </ResponseField>
+    
+    <ResponseField name="createdAt" type="string">
+      Order creation timestamp
+    </ResponseField>
+    
+    <ResponseField name="updatedAt" type="string">
+      Last update timestamp
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Example Usage
+
+### cURL
+
+```bash
+curl -X GET http://localhost:5003/api/orders \
+  -H "Authorization: Bearer YOUR_ADMIN_TOKEN"
+```
+
+### JavaScript
+
+```javascript
+const config = {
+  headers: {
+    Authorization: `Bearer ${adminToken}`,
+  },
+};
+
+const { data } = await axios.get('/api/orders', config);
+console.log('All orders:', data);
+```
+
+## Error Responses
+
+### 401 Unauthorized
+
+Returned when no authentication token is provided:
+
+```json
+{
+  "message": "Not authorized, no token"
+}
+```
+
+### 403 Forbidden
+
+Returned when the user is not an admin:
+
+```json
+{
+  "message": "Not authorized as an admin"
+}
+```
+
+## Use Cases
+
+This endpoint is used by:
+- Admin order management dashboard
+- Order analytics and reporting
+- Customer support order lookup
+- Financial reconciliation
+
+## Related Endpoints
+
+- [Get Order by ID](/api/orders/get) - Get details of a specific order
+- [Get My Orders](/api/orders/my-orders) - Get orders for the authenticated user
+- [Mark as Delivered](/api/orders/delivery) - Update order delivery status
+
+## Source Reference
+
+Controller: `backend/order-service/controllers/orderController.js:117` (getOrders function)
+
+<Note>
+The user information is populated with `id` and `name` fields only for performance and privacy reasons.
+</Note>
+
+<Tip>
+This endpoint returns all orders without pagination. For large datasets, consider implementing pagination in production.
+</Tip>
