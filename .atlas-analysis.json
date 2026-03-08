@@ -1,0 +1,133 @@
+{
+  "projectType": "saas",
+  "projectName": "G-Shop",
+  "projectDescription": "Full-featured eCommerce platform built with MERN stack and Redux for online shopping experiences",
+  "theme": "almond",
+  "primaryColor": "#FF6B6B",
+  "lightColor": "#FFE66D",
+  "darkColor": "#4ECDC4",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/shopping-cart",
+              "features/user-authentication",
+              "features/product-catalog",
+              "features/order-management",
+              "features/product-reviews"
+            ]
+          },
+          {
+            "group": "User Guide",
+            "pages": [
+              "user-guide/customer-workflow",
+              "user-guide/admin-dashboard",
+              "user-guide/managing-products",
+              "user-guide/managing-orders",
+              "user-guide/managing-users"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/microservices",
+              "architecture/frontend",
+              "architecture/database"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/docker",
+              "deployment/environment-variables",
+              "deployment/production"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/introduction",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "User Service",
+            "pages": [
+              "api/users/register",
+              "api/users/login",
+              "api/users/profile",
+              "api/users/list"
+            ]
+          },
+          {
+            "group": "Product Service",
+            "pages": [
+              "api/products/list",
+              "api/products/get",
+              "api/products/create",
+              "api/products/update",
+              "api/products/delete",
+              "api/products/reviews"
+            ]
+          },
+          {
+            "group": "Order Service",
+            "pages": [
+              "api/orders/create",
+              "api/orders/get",
+              "api/orders/my-orders",
+              "api/orders/payment",
+              "api/orders/delivery"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Full-featured shopping cart with persistent storage",
+    "User authentication and profile management",
+    "Product catalog with reviews and ratings",
+    "Order management and tracking",
+    "Admin dashboards for products, users, and orders",
+    "Microservices architecture with Docker support",
+    "Redux state management",
+    "MongoDB database with seeder scripts"
+  ],
+  "publicApiSurface": [
+    "POST /api/users/register - Register new user",
+    "POST /api/users/login - Authenticate user",
+    "GET /api/users/profile - Get user profile",
+    "PUT /api/users/profile - Update user profile",
+    "GET /api/users - List all users (admin)",
+    "GET /api/products - Get product catalog",
+    "GET /api/products/:id - Get product details",
+    "POST /api/products - Create product (admin)",
+    "PUT /api/products/:id - Update product (admin)",
+    "DELETE /api/products/:id - Delete product (admin)",
+    "POST /api/products/:id/reviews - Add product review",
+    "POST /api/orders - Create new order",
+    "GET /api/orders/:id - Get order details",
+    "GET /api/orders/myorders - Get user's orders",
+    "PUT /api/orders/:id/pay - Update order payment status",
+    "PUT /api/orders/:id/deliver - Mark order as delivered (admin)"
+  ]
+}
